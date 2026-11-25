@@ -52,7 +52,7 @@ chown piadmin:piadmin /home/piadmin/.codex/config.toml
 chmod 600 /home/piadmin/.codex/config.toml
 install -d -m 755 -o piadmin -g piadmin /home/piadmin/Projects
 if [ -f /opt/pedalbridge/source/.source-history.bundle ]; then
- runuser -u piadmin -- git clone /opt/pedalbridge/source/.source-history.bundle /home/piadmin/Projects/PedalBridge
+ runuser -u piadmin -- git clone --branch main /opt/pedalbridge/source/.source-history.bundle /home/piadmin/Projects/PedalBridge
  runuser -u piadmin -- git -C /home/piadmin/Projects/PedalBridge remote set-url origin https://github.com/privatezer0/PedalBridge.git
 else
  cp -a /opt/pedalbridge/source /home/piadmin/Projects/PedalBridge
