@@ -3,3 +3,6 @@ zeroconf>=0.145,<1
 pyzmq>=26,<28
 msgpack>=1,<2
 python-rtmidi>=1.5,<2
+hidapi==0.15.0
+protobuf==7.36.2
+typing-extensions==4.16.0

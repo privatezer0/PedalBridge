@@ -49,3 +49,28 @@ physical Android pairing/layout and USB mode; Pi OS/ALSA/network-interface namin
 headless first-boot AP/pairing reset/provisioning; daemon lifecycle and signed update
 packaging. Quad Cortex adapter remains explicitly deferred. No firmware update,
 preset migration or broad USB takeover is part of this milestone.
+
+## Quad Cortex adapter — protocol1 extension,0.2.0
+
+The same TLS port/token/pin accepts `qcstatus` (read-only, no lease) or `qc`
+(device/generation-bound persistent editor lease). QC is independent of Stadium's
+SUB/DEALER lease. After QC handshake, each bounded JSON line has increasing integer
+`id`, typed `action` (`state`, `catalog`, `captures`, `command`) and a `body`.
+Responses match the ID, have `ok` and sanitized `result`/error. Input64KiB, reply4MiB,
+idle30seconds, one QC owner. No raw HID, arbitrary hosts, files or MIDI packets.
+
+`quad_cortex.py` binds upstream HID open to exactly one VID152A/PID880A/interface5
+usage1/0 device. Connection identity comes from native QC serial (hashed); physical
+path/USB identity is re-enumerated beside writes. Every reconnect changes generation.
+CorOS4.1.1 uses upstream4.1 EXPERIMENTAL support, other firmware blocked.
+`qc_engine` is the QCPad serialized backend/model port; vendored upstream revision
+and MIT notices retained. Before a write, refresh native state, compare
+preset/scene/model/parameter context, save private native preset bytes, then perform
+the typed operation with native readback. Failed operations never automatically
+retry; explicit Refresh is required. Full hardware-write qualification is pending.
+
+The Mac starts QC even without a configured Stadium. QC backups are separate under
+Application Support/PedalBridge, owner-only permissions; never published. Tuner/tap
+are restricted native CoreMIDI commands to one online QC USBVendorProduct endpoint
+with fresh physical HID and actual MIDI channel checks. Linux performance MIDI and
+Pi/AP remain unqualified; no arbitrary fallback endpoint is used.

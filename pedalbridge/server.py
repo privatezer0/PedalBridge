@@ -37,6 +37,8 @@ class Target:
     def __init__(self,host,port=2001,mode='automatic',midi=None):
         self.configured_host=host;self.port=port;self.mode=mode;self.midi=midi;self.host=None;self.route=None;self.device=None;self.generation=secrets.token_hex(16);self.matrix=False;self.error='Finding Stadium';self.lock=asyncio.Lock();self.usb_host=None;self.usb_device=None;self.usb_checked=0;self.health_error=None
     async def refresh(self):
+        if not self.configured_host:
+            self.host=None;self.matrix=False;self.error='Stadium not configured. Quad Cortex remains available.';return
         async with self.lock:
             try:
                 host,route=await asyncio.to_thread(resolve_target,self.configured_host,self.mode)
@@ -71,16 +73,18 @@ class Target:
 
 
 class Bridge:
-    def __init__(self,identity,target):
-        self.identity=identity;self.target=target;self.lease=None;self.channels={};self.writers=set();self.lock=asyncio.Lock();self.midi_lock=asyncio.Lock();self.server=None;self.monitor=None;self.count=0;self.last_activity=time.monotonic()
+    def __init__(self,identity,target,quad=None):
+        self.identity=identity;self.target=target;self.quad=quad;self.qc_writer=None;self.lease=None;self.channels={};self.writers=set();self.lock=asyncio.Lock();self.midi_lock=asyncio.Lock();self.server=None;self.monitor=None;self.count=0;self.last_activity=time.monotonic()
     async def start(self,host='0.0.0.0',port=8765):
         await self.target.refresh()
-        self.server=await asyncio.start_server(self.handle,host,port,ssl=self.identity.tls,ssl_handshake_timeout=5,limit=MAX_LINE)
+        self.server=await asyncio.start_server(self.handle,host,port,ssl=self.identity.tls,ssl_handshake_timeout=5,limit=65536)
         self.monitor=asyncio.create_task(self.watch());return self.server.sockets[0].getsockname()[1]
     async def stop(self):
         if self.monitor:self.monitor.cancel()
         if self.server:self.server.close();await self.server.wait_closed()
         await self.invalidate()
+        if self.qc_writer:self.qc_writer.close()
+        if self.quad:await self.quad.stop()
         if self.monitor:
             try:await self.monitor
             except asyncio.CancelledError:pass
@@ -119,6 +123,11 @@ class Bridge:
             request=await self.line(reader)
             if request.get('protocol')!=1 or not isinstance(request.get('token'),str) or not hmac.compare_digest(request['token'],self.identity.token):raise ValueError('Pair with this PedalBridge first')
             channel=request.get('channel');lease=request.get('session')
+            if channel=='qcstatus':
+                if not self.quad:raise ValueError('Quad Cortex support is unavailable')
+                await self.reply(writer,dict(ok=True,**self.quad.status()));return
+            if channel=='qc':
+                await self.qc_session(request,reader,writer);return
             if channel=='status':await self.reply(writer,dict(ok=True,**self.target.status()));return
             if channel not in ('updates','commands','matrix') or not isinstance(lease,str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}',lease):raise ValueError('Invalid bridge channel')
             generation=self.target.generation
@@ -163,3 +172,31 @@ class Bridge:
             try:await writer.wait_closed()
             except Exception:pass
             self.count-=1
+
+    async def qc_session(self,request,reader,writer):
+        if not self.quad:raise ValueError('Quad Cortex support is unavailable')
+        device=request.get('device');generation=request.get('generation')
+        self.quad.valid(device,generation)
+        async with self.lock:
+            if self.qc_writer is not None:raise ValueError('Another tablet owns Quad Cortex; disconnect it first')
+            self.qc_writer=writer
+        try:
+            await self.reply(writer,dict(ok=True,**self.quad.status()))
+            previous=0
+            while True:
+                data=await asyncio.wait_for(reader.readline(),30)
+                if not data:return
+                if len(data)>65536 or not data.endswith(b'\n'):raise ValueError('Invalid QCPad request')
+                value=json.loads(data)
+                if not isinstance(value,dict) or type(value.get('id')) is not int or value['id']<=previous:raise ValueError('Invalid QCPad request identity')
+                previous=value['id']
+                self.quad.valid(device,generation)
+                try:
+                    result=await asyncio.to_thread(self.quad.request,value.get('action'),value.get('body',{}),device,generation)
+                    reply=dict(ok=True,id=value['id'],result=result)
+                except ValueError as error:reply=dict(ok=False,id=value['id'],error=str(error))
+                if len(json.dumps(reply,allow_nan=False).encode())>4*1024*1024:raise ValueError('Quad Cortex reply too large')
+                await self.reply(writer,reply)
+        finally:
+            async with self.lock:
+                if self.qc_writer is writer:self.qc_writer=None

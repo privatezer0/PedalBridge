@@ -18,7 +18,9 @@ async def run(args):
     except BlockingIOError:raise RuntimeError("PedalBridge is already running for this configuration") from None
     identity=Identity(args.state)
     target=Target(args.stadium_host,args.stadium_port,args.route,USBMIDI(args.midi_helper))
-    bridge=Bridge(identity,target);port=await bridge.start(args.bind,args.port)
+    from .quad_cortex import QuadCortex
+    quad=QuadCortex(args.state/'QuadCortex Backups',args.qc_midi_helper)
+    bridge=Bridge(identity,target,quad);port=await bridge.start(args.bind,args.port)
     hostname=args.advertise_host or socket.gethostname().removesuffix('.local')+'.local'
     link=identity.link(hostname,port)
     # Status is private local IPC for the Mac app, never a public HTTP endpoint.
@@ -34,7 +36,7 @@ async def run(args):
         z=None
     try:
         while not stop.is_set():
-            private_write(Path(args.state)/'status.json',json.dumps(dict(target.status(),listening=True,port=port,pairingLink=link,editorConnected=bridge.lease is not None)).encode())
+            private_write(Path(args.state)/'status.json',json.dumps(dict(target.status(),listening=True,port=port,pairingLink=link,editorConnected=bridge.lease is not None,quadCortex=quad.status(),qcEditorConnected=bridge.qc_writer is not None)).encode())
             try:await asyncio.wait_for(stop.wait(),1)
             except asyncio.TimeoutError:pass
     finally:
@@ -45,7 +47,7 @@ async def run(args):
 
 def main():
     parser=argparse.ArgumentParser(description='PedalBridge — StadiumPad LAN/USB helper')
-    parser.add_argument('--reset-pairing',action='store_true');parser.add_argument('--discover',action='store_true');parser.add_argument('--state',type=Path,default=state_directory());parser.add_argument('--stadium-host');parser.add_argument('--stadium-port',type=int,default=2001);parser.add_argument('--route',choices=['automatic','usb','wifi'],default='automatic');parser.add_argument('--bind',default='0.0.0.0');parser.add_argument('--port',type=int,default=8765);parser.add_argument('--advertise-host');parser.add_argument('--midi-helper',type=Path)
+    parser.add_argument('--reset-pairing',action='store_true');parser.add_argument('--discover',action='store_true');parser.add_argument('--state',type=Path,default=state_directory());parser.add_argument('--stadium-host');parser.add_argument('--stadium-port',type=int,default=2001);parser.add_argument('--route',choices=['automatic','usb','wifi'],default='automatic');parser.add_argument('--bind',default='0.0.0.0');parser.add_argument('--port',type=int,default=8765);parser.add_argument('--advertise-host');parser.add_argument('--midi-helper',type=Path);parser.add_argument('--qc-midi-helper',type=Path)
     args=parser.parse_args()
     if args.discover:print(json.dumps(discover()));return
     if args.reset_pairing:
@@ -54,7 +56,6 @@ def main():
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             private_write(args.state/'pairing.json',json.dumps({'token':secrets.token_urlsafe(32)}).encode())
         return
-    if not args.stadium_host:parser.error('Choose a Stadium hostname or address')
     if not 1<=args.port<=65535 or not 1<=args.stadium_port<=65534:parser.error('Invalid port')
     asyncio.run(run(args))
 

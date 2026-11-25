@@ -3,10 +3,31 @@
 ![PedalBridge](assets/brand/pedalbridge-logo.svg)
 
 Keep your tablet wireless while your pedal stays connected to a Mac or Raspberry Pi.
-PedalBridge is a local, paired transport for **StadiumPad**. Quad Cortex support is
-planned separately; this release does not control Quad Cortex.
+PedalBridge is a local, paired helper for **StadiumPad and QCPad**. Version0.2.0(3)
+adds a USB Quad Cortex editor adapter alongside the existing Stadium transport.
 
-## First Mac milestone — 0.1.0
+## Quad Cortex — 0.2.0 (3)
+
+Connect one Quad Cortex to the Mac by USB and close Cortex Control. Opening
+PedalBridge automatically starts both adapters; QC needs no hostname. Paste the
+same private pairing link into QCPad0.3 or later. StadiumPad and QCPad use separate
+single-tablet editor leases. No USB cable or driver is needed on the tablet.
+
+QC supports the existing QCPad grid/model/parameter/scenes/directory/Gig View
+operations through a serialized server-side engine. A unique physical QC HID
+interface, device/generation and fresh edit context are checked. Native live
+backups precede edits. Uncertain writes block further edits until explicit Refresh;
+no commands replay on reconnection. Tuner/tap use a separate identity-checked Mac
+USB MIDI helper and actual pedal USB MIDI settings. No audio routing changes.
+
+Real CorOS4.1.1 USB read-only connection and packaged pinned-TLS grid/catalog reads
+pass.19synthetic auth/lease/context tests pass, retaining Stadium regression coverage.
+QCPad0.3.0(12) is installed on the physical iPad Pro; on-device connection checks
+are recorded in QCPad TESTING.md. Full QC editing/save/restoration and performance MIDI remain unqualified until
+owner-authorized spare tests. Other firmware stays disabled. Pi QC HID source is
+portable, but Pi/AP and its performance MIDI are not hardware-qualified.
+
+## Historical first Stadium milestone — 0.1.0
 
 - Native Mac app with Stadium discovery, USB / Wi-Fi / Automatic route selection,
   live connection and Matrix availability, and private QR/link pairing.
@@ -34,7 +55,7 @@ editor but has no Matrix MIDI capability.
 
 1. Run PedalBridge on your Mac, enable Stadium Remote Access, and choose your Stadium.
 2. Connect Stadium to the **Mac** by USB for Matrix control; your tablet needs no pedal cable.
-3. Click Start Bridge. In updated StadiumPad choose PedalBridge and scan the private
+3. The bridge starts automatically. In updated StadiumPad choose PedalBridge and scan the private
    QR code with the tablet camera, or paste its pairing link.
 4. Connect. You can charge the tablet separately or use it unplugged.
 
@@ -42,7 +63,7 @@ Leave the helper running. To revoke old tablet access, stop the bridge, click
 Reset Tablet Pairing, restart and pair your tablets again. Treat the QR/link as a
 private credential. Do not post it or expose the listener through port forwarding.
 
-## Validation status
+## Historical Stadium validation at first milestone
 
 Implemented and tested on the studio Mac: signed standalone app, real Stadium
 USB network discovery and identity, USB MIDI identity binding, ten relay/auth/lease
@@ -54,6 +75,11 @@ local Stadium USB MIDI is absent. No presets or mixer levels were changed for th
 checks. **Actual bridged Matrix writes/restoration and Android physical tablets
 remain to be qualified.** Android retains its existing editor feature coverage;
 it does not yet have the iPad's complete Matrix/Global EQ/Command Center UI.
+
+Current StadiumPad Android1.2 work separately qualified bounded real helper
+Matrix pan/Mute/Solo and Command Center spare checks; see StadiumPad's validation
+for exact coverage and its unresolved USB EQ confirmation. Those results do not
+qualify QC writes.
 
 ## Raspberry Pi roadmap
 
@@ -82,4 +108,4 @@ an official Line 6/Neural DSP product and is not endorsed by either company.
 
 ### Automatic Stadium connection
 
-Opening the Mac app automatically starts the bridge with the last saved Stadium address and connection route. If no Stadium has been saved, the app searches and connects when exactly one result is found; multiple results require choosing a pedal. Reopening the window does not override a deliberate Stop Bridge. If the saved pedal is offline, the running helper waits and retries its connection health checks without replaying commands.
+Opening the Mac app automatically starts the helper, its Quad Cortex USB adapter, and the last saved Stadium connection. If no Stadium has been saved, QC can still connect. Stop Bridge, use Find Stadium to choose a unique result or enter an address, then restart to configure Stadium. Reopening the window does not override a deliberate Stop Bridge. If the saved pedal is offline, the running helper waits and retries its connection health checks without replaying commands.

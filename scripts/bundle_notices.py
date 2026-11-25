@@ -15,3 +15,7 @@ for dist in sorted(importlib.metadata.distributions(),key=lambda d:d.metadata.ge
 for source in [Path(sys.base_prefix)/'LICENSE.txt',Path(sysconfig.get_path('stdlib'))/'LICENSE.txt',Path(sys.base_prefix)/'Resources/English.lproj/License.rtf']:
  if source.is_file():(out/('Python-'+source.name)).write_bytes(source.read_bytes())
 (out/'INDEX.txt').write_text('\n'.join(index))
+
+root=Path(__file__).resolve().parents[1]
+(out/'pyquadcortex-MIT.txt').write_bytes((root/'third_party/pyquadcortex/LICENSE').read_bytes())
+(out/'pyquadcortex-UPSTREAM.md').write_bytes((root/'third_party/UPSTREAM.md').read_bytes())
