@@ -79,3 +79,7 @@ CODE_SIGN_IDENTITY='Apple Development' scripts/build_mac.sh
 
 Source credits: [Acknowledgments](ACKNOWLEDGMENTS.md). This independent tool is not
 an official Line 6/Neural DSP product and is not endorsed by either company.
+
+### Automatic Stadium connection
+
+Opening the Mac app automatically starts the bridge with the last saved Stadium address and connection route. If no Stadium has been saved, the app searches and connects when exactly one result is found; multiple results require choosing a pedal. Reopening the window does not override a deliberate Stop Bridge. If the saved pedal is offline, the running helper waits and retries its connection health checks without replaying commands.
