@@ -31,3 +31,10 @@ source at4c20b28, with bridge-specific identity/context/backup guards added here
 Local CorOS4.1.1 connection uses the upstream4.1 EXPERIMENTAL profile; it does not
 change upstream qualification claims. hidapi, protobuf and typing-extensions
 licenses are included with the packaged helper too.
+
+## Pi appliance
+
+Raspberry Pi OS / Debian provide the base system; Cockpit provides authenticated
+web administration and terminal; NetworkManager provides hotspot/client networking;
+OpenAI provides the official Codex CLI (Apache-2.0, licence in pi/CODEX-LICENSE).
+Upstream packages retain their own licences; no affiliation/endorsement is implied.

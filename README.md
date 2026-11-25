@@ -83,11 +83,15 @@ Matrix pan/Mute/Solo and Command Center spare checks; see StadiumPad's validatio
 for exact coverage and its unresolved USB EQ confirmation. Those results do not
 qualify QC writes.
 
-## Raspberry Pi roadmap
+## Raspberry Pi 5 appliance — 0.3.0 development
 
-See [architecture](docs/ARCHITECTURE.md) and [headless/AP plan](docs/RASPBERRY_PI.md).
-The portable Python core and ALSA USB MIDI adapter are implemented but **not tested
-on Pi hardware**. AP setup is a plan, not a tested image or an active Mac hotspot.
+A preinstalled Pi OS Lite 64-bit image now includes automatic PedalBridge startup,
+SSH key access, a private portable hotspot, authenticated Cockpit dashboard/browser
+terminal and official ARM64 Codex CLI. Tablet discovery finds the helper; pairing
+still needs its private link once. See [Pi setup/build/qualification](docs/RASPBERRY_PI.md).
+The image boots and its services/dashboard/shell are tested in an ARM64 VM. Actual
+Pi 5 Wi-Fi, pedal USB, Matrix and Linux QC MIDI remain hardware-unqualified until
+the owner's Pi arrives. This is a private per-unit image, not a public credentialed download.
 
 ## Develop
 

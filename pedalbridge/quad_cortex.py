@@ -1,5 +1,5 @@
 """Quad Cortex USB editor adapter. One physical HID target; no raw network USB API."""
-import asyncio,hashlib,json,secrets,threading,time,subprocess
+import asyncio,hashlib,json,secrets,threading,time,subprocess,platform
 from pathlib import Path
 from .qc_engine.backend import Backend
 from pyquadcortex import protocol
@@ -104,11 +104,15 @@ class QuadCortex:
                 if op in WRITES:self.blocked=True
                 raise ValueError('Quad Cortex did not confirm the operation. Nothing was retried. Use Refresh before editing again.') from None
     def midi(self,action,value=1):
-        if action not in ('tuner','tap') or type(value) is not int or value not in (0,1) or not self.midi_helper:raise RuntimeError('Quad Cortex performance MIDI helper unavailable')
+        if action not in ('tuner','tap') or type(value) is not int or value not in (0,1) :raise RuntimeError('Quad Cortex performance MIDI helper unavailable')
         found=candidates()
         if len(found)!=1 or physical_key(found[0])!=self.physical:raise RuntimeError('Quad Cortex USB identity changed')
         settings=self.backend.q.settings();channel=settings.midi_channel
         if not settings.midi_over_usb or type(channel) is not int or not 1<=channel<=16:raise RuntimeError('Enable Quad Cortex USB MIDI and choose its MIDI channel')
+        if platform.system()=='Linux':
+            from .linux_qc_midi import send
+            send(found[0],action,channel,value);return
+        if not self.midi_helper:raise RuntimeError('Quad Cortex performance MIDI helper unavailable')
         result=subprocess.run([str(self.midi_helper),action,str(channel),str(value)],capture_output=True,timeout=5)
         if result.returncode or result.stdout.strip()!=b'sent':raise RuntimeError('Matching Quad Cortex USB MIDI unavailable. Nothing was retried.')
     async def stop(self):await asyncio.to_thread(self.backend.stop)

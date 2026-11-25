@@ -1,0 +1,32 @@
+[Unit]
+Description=PedalBridge pedal editor relay
+Wants=network-online.target
+After=network-online.target avahi-daemon.service pedalbridge-firstboot.service
+Requires=pedalbridge-firstboot.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=pedalbridge
+Group=pedalbridge
+SupplementaryGroups=audio plugdev
+WorkingDirectory=/opt/pedalbridge/source
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPATH=/opt/pedalbridge/source
+ExecStart=/opt/pedalbridge/venv/bin/python /opt/pedalbridge/source/pi/runner.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+StateDirectory=pedalbridge
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

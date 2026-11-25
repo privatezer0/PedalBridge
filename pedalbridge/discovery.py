@@ -131,3 +131,24 @@ def usb_identity(interface):
         product=parent/'product';serial=parent/'serial'
         if product.is_file() and serial.is_file() and 'helix stadium' in product.read_text().lower():return hashlib.sha256(serial.read_text().strip().encode()).hexdigest()
     return None
+
+
+def advertised_addresses():
+    """Read active interface addresses; Debian hostnames often resolve to loopback."""
+    values=[]
+    if platform.system()=='Linux':
+        try:
+            rows=json.loads(subprocess.check_output(['ip','-j','address','show','up'],timeout=3))
+            values=[a['local'] for row in rows for a in row.get('addr_info',[]) if a.get('family') in ('inet','inet6')]
+        except (OSError,ValueError,subprocess.SubprocessError):pass
+    else:
+        try:values=[a[4][0] for a in socket.getaddrinfo(socket.gethostname(),None,socket.AF_INET,socket.SOCK_STREAM)]
+        except OSError:pass
+    result=[]
+    for value in values:
+        try:
+            ip=ipaddress.ip_address(value.split('%')[0])
+            if ip.is_loopback or ip.is_unspecified or ip.is_multicast or ip.is_link_local:continue
+            if ip.packed not in result:result.append(ip.packed)
+        except ValueError:pass
+    return result

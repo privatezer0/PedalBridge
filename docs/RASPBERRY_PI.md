@@ -1,32 +1,108 @@
-# Raspberry Pi headless / AP plan — hardware pending
+# PedalBridge Pi 5 appliance — 0.3.0 development image
 
-The Pi arrives after the Mac milestone. Do not label this plan a tested Pi build.
+This is an owner-specific, preinstalled **Raspberry Pi OS Lite 64-bit** image for
+Pi 5. Build/cache/VM work is on external storage. The official OS's Pi firmware,
+kernels, boot partition and root PARTUUID are retained. An 8 GiB image expands its
+root filesystem on the actual card's first boot; a 256 GB microSD is supported.
+The image and private setup sheet contain per-unit access credentials: keep both
+private and never publish them or commit them to Git.
 
-- Raspberry Pi OS 64-bit with NetworkManager; confirm the actual Pi model's USB
-  ports, power budget and Wi-Fi AP support. Prefer a reliable powered hub if the
-  attached gear/power arrangement requires one; do not connect host ports together.
-- Run the same Python bridge as an unprivileged systemd service, with a private
-  state directory, restart on failure and explicit access to ALSA MIDI. Do not run
-  the pedal service as root. Serve only pinned TLS; advertise `_pedalbridge._tcp`.
-- Use a dedicated NetworkManager AP profile with WPA2/WPA3 as supported, a unique
-  per-unit passphrase, DHCP and a fixed private gateway. No internet is required
-  for local tablet control. Keep the existing USB Stadium network in a separate
-  subnet. Do not assume the tablet will retain the AP without confirming its
-  “no internet” behavior on both iPadOS and Android.
-- Configure the regulatory country during provisioning. Store passphrases outside
-  Git, command history and logs. Print a per-unit network QR and separate private
-  PedalBridge pairing QR before the first headless trip; provide a physical/local
-  recovery procedure. Headless pairing must not depend on a cloud account.
-- AP is independent of Studio/LAN mode. A single Wi-Fi radio cannot be assumed to
-  stay joined to a venue network while hosting an AP. Stadium-to-Pi USB is the
-  normal portable path. A second radio/Ethernet may be needed for uplink scenarios.
-- First-boot setup must select AP vs LAN deliberately, have a bounded fallback,
-  preserve SSH/network recovery and never silently alter a studio Mac's Wi-Fi.
-- Qualify cold boot, tablet reconnect/sleep, USB unplug/replug, power loss, stale
-  leases, Matrix mute/solo restoration and loss of internet before a stage release.
+## Turn it on
 
-Primary references, checked November 24, 2026:
-[official Raspberry Pi hotspot tutorial](https://www.raspberrypi.com/tutorials/host-a-hotel-wifi-hotspot/)
-and [Raspberry Pi configuration / NetworkManager](https://www.raspberrypi.com/documentation/computers/configuration.html).
-No AP commands have been executed on the owner's Mac. A tested systemd unit/AP
-installer will be added after the hardware is available and its interfaces verified.
+1. Insert the flashed card. Connect Ethernet at home if available. Connect your
+   pedal's USB to the **Pi** and power the Pi with an appropriate Pi 5 supply.
+2. PedalBridge starts automatically. With Ethernet, browse to
+   `https://pedalbridge.local:9090`. Without a LAN, join the unit-specific
+   **PedalBridge-…** hotspot listed on the private setup sheet, then open
+   `https://10.77.0.1:9090`.
+3. Sign in as `piadmin`, using that sheet's dashboard password. Cockpit generates
+   its own HTTPS certificate on first boot. On first use, verify the local Pi's
+   certificate via your trusted SSH connection before accepting it in the browser.
+4. The PedalBridge dashboard shows Stadium/QC status and the private tablet pairing
+   link. It has Start/Stop/Restart, Stadium discovery/address/route configuration,
+   hotspot/client Wi-Fi controls, logs, and **Open terminal**.
+5. In StadiumPad (iOS/Android) or QCPad, choose **Find PedalBridge**. Pi candidates
+   offer **Open dashboard to pair**. Paste the private pairing link once; later
+   app launches reconnect using their saved TLS pin/token. Discovery contains only
+   location/version/dashboard metadata; it never establishes trust or exposes keys.
+6. SSH uses the dedicated owner key supplied alongside the setup sheet. Password
+   SSH/root login is disabled. The browser uses the separate Linux account password.
+
+The dashboard's browser shell runs as `piadmin`; normal sudo uses its password.
+Only the root-owned, typed `pedalbridge-admin` helper is allowlisted without an
+additional sudo prompt, so dashboard actions work after one authenticated login.
+The relay itself runs unprivileged as `pedalbridge`, with owner-only state/backups,
+limited QC HID permissions and audio-group MIDI access. No unauthenticated shell,
+HTTP control port, generic MIDI sender or arbitrary command API is added.
+
+## Codex and development
+
+Official Codex CLI **0.172.0 ARM64** is installed, verified against the release
+asset digest. Its Apache licence is included. Configuration uses workspace-write
+sandboxing and on-request approvals. No Mac authentication store, API key, GitHub
+credential or ChatGPT token is copied into the image. In the terminal run:
+
+```sh
+codex login --device-auth
+cd ~/Projects/PedalBridge
+codex
+```
+
+Complete that one-time account login yourself. Codex needs Internet; Ethernet can
+provide uplink while the onboard radio hosts the tablet hotspot. Local tablet/
+pedal editing works without Internet. The single onboard Wi-Fi radio uses either
+AP or client mode; switching to a venue/home Wi-Fi network replaces the hotspot.
+Keep Ethernet or SSH recovery available when switching. US regulatory region is
+configured for this owner's unit. No Mac network settings are changed.
+
+The editable source checkout is separate from the root-owned installed relay under
+`/opt/pedalbridge/source`. Installing changes requires an explicit deployment;
+editing the workspace does not silently change a running pedal service. Source is
+bundled; private GitHub push authentication still requires your own login.
+
+## Build from source
+
+Use an ARM64 Debian/Trixie Linux machine or isolated VM. No Pi hardware is required
+to prepare the filesystem. `pi/build-image.sh` takes **files only**, rejects block
+paths/existing output, and uses loop devices inside Linux. Do not run it against
+this studio Mac or a physical disk. Use the verified official OS manifest and a
+private provision JSON containing generated per-unit password, hotspot name/key
+and the owner's SSH **public** key. It is consumed from a temporary chroot `/run`,
+never retained in the resulting image.
+
+```sh
+sudo pi/build-image.sh BASE.img SOURCE.tar PRIVATE-PROVISION.json CODEX.tar.gz OUTPUT.img
+```
+
+The owner source archive includes a Git bundle of the published source so the
+editable checkout retains history; no GitHub credentials are bundled.
+
+`pi/install-root.sh` installs packages/dependencies offline into the image; first
+boot requires no downloads. Cockpit supplies its authenticated shell/system UI.
+The service owns a separate state directory and generates new pairing identities
+and host keys on the actual Pi. The base OS placeholder account remains nologin.
+Pi EEPROM auto-update is disabled in this appliance; no pedal firmware is changed.
+
+## Qualification and remaining physical checks
+
+- Official expanded OS SHA256 checked against Raspberry Pi's Imager catalogue.
+- Pinned official Codex asset SHA256 checked; ARM64 binary executed successfully.
+- 31 Python tests pass on Mac, and the bridge suite passes in the ARM64 image.
+- Booted a separate copy with a generic ARM64 VM kernel/modules, leaving the
+  deliverable's Pi kernel/firmware untouched. SSH key login, boot-time relay,
+  Cockpit account login, authenticated dashboard, real Stop/Start, private pairing
+  display and browser terminal command roundtrip pass. Dashboard tablet/desktop
+  layout checks pass. VM tests do not emulate Pi Wi-Fi or pedal USB hardware.
+- Linux QC tuner/tap maps only to a raw MIDI endpoint sharing the selected HID's
+  exact USB ancestry. No endpoint-name fallback. Synthetic identity/refusal checks
+  pass; physical Linux sends, Stadium USB networking/Matrix and QC HID/USB still
+  require Pi qualification. Existing Mac hardware results are not Pi evidence.
+- When the Pi arrives: cold boot/AP DHCP/mDNS, both tablet platforms, USB unplug/
+  replug, stale lease refusal, no-Internet operation, power-loss recovery and
+  explicitly approved spare-only hardware edits/restoration remain to be checked.
+
+References: [official Pi OS downloads](https://www.raspberrypi.com/software/operating-systems/),
+[NetworkManager hotspot guide](https://www.raspberrypi.com/tutorials/host-a-hotel-wifi-hotspot/),
+[Cockpit](https://cockpit-project.org/),
+[official Codex CLI](https://github.com/openai/codex),
+[Codex authentication](https://developers.openai.com/codex/auth).

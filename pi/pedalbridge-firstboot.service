@@ -1,0 +1,14 @@
+[Unit]
+Description=Initialize this PedalBridge appliance
+After=NetworkManager.service
+Wants=NetworkManager.service
+Before=pedalbridge.service ssh.service cockpit.socket
+ConditionPathExists=!/var/lib/pedalbridge-provisioned
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pedalbridge-firstboot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

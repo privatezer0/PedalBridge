@@ -3,7 +3,7 @@ from pathlib import Path
 from .security import Identity,private_write
 from .midi import USBMIDI
 from .server import Bridge,Target
-from .discovery import discover
+from .discovery import discover, advertised_addresses
 
 
 def state_directory():
@@ -28,14 +28,20 @@ async def run(args):
     for signum in (signal.SIGTERM,signal.SIGINT):loop.add_signal_handler(signum,stop.set)
     z=None
     try:
-        from zeroconf import Zeroconf,ServiceInfo
-        z=Zeroconf();info=ServiceInfo('_pedalbridge._tcp.local.','PedalBridge._pedalbridge._tcp.local.',port=port,properties={'version':'1'},server=hostname+'.',addresses=[socket.inet_aton(a[4][0]) for a in socket.getaddrinfo(socket.gethostname(),None,socket.AF_INET,socket.SOCK_STREAM)])
+        from zeroconf import Zeroconf,ServiceInfo,IPVersion
+        z=Zeroconf();info=ServiceInfo('_pedalbridge._tcp.local.','PedalBridge._pedalbridge._tcp.local.',port=port,properties={'version':'1',**({'dashboard':str(args.dashboard_port)} if args.dashboard_port else {})},server=hostname+'.',addresses=advertised_addresses())
         await asyncio.to_thread(z.register_service,info,allow_name_change=True)
     except Exception:
         if z:await asyncio.to_thread(z.close)
         z=None
     try:
         while not stop.is_set():
+            if z:
+                current=advertised_addresses()
+                if set(current)!=set(info.addresses_by_version(IPVersion.All)):
+                    info.addresses=current
+                    try:await asyncio.to_thread(z.update_service,info)
+                    except Exception:pass
             if quad.backend.trace_enabled:
                 with quad.backend.event_lock:events={'recent':list(quad.backend.events),'counts':dict(quad.backend.frame_counts),'frames':list(quad.backend.frame_events)}
                 private_write(Path(args.state)/'qc-events-private.json',json.dumps(events).encode())
@@ -51,6 +57,7 @@ async def run(args):
 def main():
     parser=argparse.ArgumentParser(description='PedalBridge — StadiumPad LAN/USB helper')
     parser.add_argument('--reset-pairing',action='store_true');parser.add_argument('--discover',action='store_true');parser.add_argument('--state',type=Path,default=state_directory());parser.add_argument('--stadium-host');parser.add_argument('--stadium-port',type=int,default=2001);parser.add_argument('--route',choices=['automatic','usb','wifi'],default='automatic');parser.add_argument('--bind',default='0.0.0.0');parser.add_argument('--port',type=int,default=8765);parser.add_argument('--advertise-host');parser.add_argument('--midi-helper',type=Path);parser.add_argument('--qc-midi-helper',type=Path)
+    parser.add_argument('--dashboard-port',type=int,choices=range(1,65536),metavar='PORT')
     args=parser.parse_args()
     if args.discover:print(json.dumps(discover()));return
     if args.reset_pairing:
