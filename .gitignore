@@ -1,0 +1,12 @@
+work/
+build/
+dist/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.env*
+*.key
+*.pem
+*.mobileprovision
+.DS_Store

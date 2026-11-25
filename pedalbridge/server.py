@@ -1,0 +1,165 @@
+"""TLS stream bridge with one editor lease, bounded input and USB-only Matrix MIDI."""
+import asyncio, hmac, json, re, secrets, socket, time
+from . import __version__
+from . import stadium
+from .discovery import resolve_target,verified_usb_peers,route_interface,usb_interfaces,usb_identity
+
+MAX_LINE=8192
+ORDER=[5,1,2,3,4,14,6,7,8,9,10,11,12,13,15,16,17,18,19]
+
+
+def integer(value,low,high):
+    if type(value) is not int or not low<=value<=high:raise ValueError('Invalid Matrix value')
+    return value
+
+
+def matrix_packets(command,properties):
+    """Only documented Matrix operations; no arbitrary MIDI packets/CCs."""
+    output=integer(command.get('output'),1,3);kind=command.get('kind');channel=integer(command.get('channel'),1,16)
+    keys=['global.midi.matrix.ch.'+s for s in ['qtr','xlr','phones']]
+    channels=[properties.get(k) for k in keys];global_channel=properties.get('global.midi.channel');control=properties.get('global.midi.bcchannel')
+    if not properties.get('global.midi.over.usb.c'):raise ValueError('Enable Stadium USB-C MIDI')
+    if kind=='panel':
+        if channel!=global_channel or channel in channels or channel==control:raise ValueError('Stadium screen MIDI channel changed')
+        return [[0xB0+channel-1,9,output+6]]
+    if len(set(channels))!=3 or any(type(c) is not int or not 1<=c<=16 or c in (global_channel,control) for c in channels) or channel!=channels[output-1]:raise ValueError('Stadium Matrix MIDI channels changed')
+    if kind=='clearSolos':return [[0xB0+channel-1,103,127]]
+    if kind!='strip':raise ValueError('Unsupported Matrix operation')
+    source=integer(command.get('source'),1,19);field=command.get('field');value=integer(command.get('value'),0,127)
+    if source not in ORDER or source==16 or field not in ('vol_','pan_','mute','solo'):raise ValueError('Unsupported Matrix strip')
+    if field in ('mute','solo') and value!=127:raise ValueError('Switch commands require a press')
+    cc=11+ORDER.index(source)+{'vol_':0,'pan_':23,'mute':46,'solo':69}[field]
+    press=[0xB0+channel-1,cc,value]
+    return [press,[press[0],cc,0]] if field=='solo' else [press]
+
+
+class Target:
+    def __init__(self,host,port=2001,mode='automatic',midi=None):
+        self.configured_host=host;self.port=port;self.mode=mode;self.midi=midi;self.host=None;self.route=None;self.device=None;self.generation=secrets.token_hex(16);self.matrix=False;self.error='Finding Stadium';self.lock=asyncio.Lock();self.usb_host=None;self.usb_device=None;self.usb_checked=0;self.health_error=None
+    async def refresh(self):
+        async with self.lock:
+            try:
+                host,route=await asyncio.to_thread(resolve_target,self.configured_host,self.mode)
+                device=await stadium.identity(host,self.port);usb=await self.midi.inspect() if self.midi else {}
+                verified=None
+                if usb.get('online') is True:
+                    if route=='USB':verified=(host,device)
+                    elif self.usb_host and await asyncio.to_thread(route_interface,self.usb_host) in await asyncio.to_thread(usb_interfaces):
+                        try:verified=(self.usb_host,await stadium.identity(self.usb_host,self.port))
+                        except Exception:self.usb_host=None
+                    if verified is None and time.monotonic()-self.usb_checked>5:
+                        self.usb_checked=time.monotonic()
+                        peers=await verified_usb_peers(self.port)
+                        matching=[p for p in peers if p[1]==device]
+                        if len(matching)==1:verified=matching[0]
+                interface=await asyncio.to_thread(route_interface,verified[0]) if verified else None
+                physical=await asyncio.to_thread(usb_identity,interface) if interface else None
+                matrix=verified is not None and verified[1]==device and physical is not None and usb.get('device')==physical
+                usb_device=usb.get('device') if matrix else None
+                self.usb_host=verified[0] if matrix else None
+                if matrix and self.mode=='automatic':host,route=self.usb_host,'USB'
+                changed=(host,route,device,matrix,usb_device)!=(self.host,self.route,self.device,self.matrix,self.usb_device)
+                self.usb_device=usb_device
+                self.host,self.route,self.device,self.matrix=host,route,device,matrix;self.error=None;self.health_error=None
+                if changed:self.generation=secrets.token_hex(16)
+            except Exception as error:
+                self.health_error=type(error).__name__
+                if self.host or self.matrix:self.generation=secrets.token_hex(16)
+                self.host=None;self.matrix=False;self.error='Stadium is unavailable. Check Remote Access and its USB/Wi-Fi connection.'
+    def status(self):
+        return {'protocol':1,'version':__version__,'connected':self.host is not None,'device':self.device,'generation':self.generation,'upstream':self.route,'matrix':self.matrix,'message':self.error or ('Stadium connected · '+self.route),'healthError':self.health_error}
+
+
+class Bridge:
+    def __init__(self,identity,target):
+        self.identity=identity;self.target=target;self.lease=None;self.channels={};self.writers=set();self.lock=asyncio.Lock();self.midi_lock=asyncio.Lock();self.server=None;self.monitor=None;self.count=0;self.last_activity=time.monotonic()
+    async def start(self,host='0.0.0.0',port=8765):
+        await self.target.refresh()
+        self.server=await asyncio.start_server(self.handle,host,port,ssl=self.identity.tls,ssl_handshake_timeout=5,limit=MAX_LINE)
+        self.monitor=asyncio.create_task(self.watch());return self.server.sockets[0].getsockname()[1]
+    async def stop(self):
+        if self.monitor:self.monitor.cancel()
+        if self.server:self.server.close();await self.server.wait_closed()
+        await self.invalidate()
+        if self.monitor:
+            try:await self.monitor
+            except asyncio.CancelledError:pass
+        if getattr(self.target,'midi',None) and hasattr(self.target.midi,'close'):await self.target.midi.close()
+    async def invalidate(self,owner=None):
+        async with self.lock:
+            if owner is not None and owner not in self.writers:return
+            for writer in list(self.writers):writer.close()
+            self.writers.clear();self.channels={};self.lease=None
+    async def watch(self):
+        try:
+            while True:
+                generation=self.target.generation;await self.target.refresh()
+                if self.target.generation!=generation or (self.lease and time.monotonic()-self.last_activity>30):await self.invalidate()
+                await asyncio.sleep(1)
+        except asyncio.CancelledError:pass
+    async def line(self,reader):
+        data=await asyncio.wait_for(reader.readline(),5)
+        if not data or len(data)>MAX_LINE or not data.endswith(b'\n'):raise ValueError('Invalid bridge request')
+        request=json.loads(data)
+        if not isinstance(request,dict):raise ValueError('Invalid bridge request')
+        return request
+    async def reply(self,writer,value):
+        writer.write(json.dumps(value,separators=(',',':')).encode()+b'\n');await asyncio.wait_for(writer.drain(),5)
+    async def pipe(self,reader,writer):
+        while True:
+            data=await reader.read(65536)
+            if not data:return
+            self.last_activity=time.monotonic();writer.write(data);await asyncio.wait_for(writer.drain(),10)
+    async def handle(self,reader,writer):
+        self.count+=1;channel=None;lease=None;upstream=None;registered=False
+        try:
+            if self.count>12:raise ValueError('Too many bridge connections')
+            sock=writer.get_extra_info('socket')
+            if sock:sock.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+            request=await self.line(reader)
+            if request.get('protocol')!=1 or not isinstance(request.get('token'),str) or not hmac.compare_digest(request['token'],self.identity.token):raise ValueError('Pair with this PedalBridge first')
+            channel=request.get('channel');lease=request.get('session')
+            if channel=='status':await self.reply(writer,dict(ok=True,**self.target.status()));return
+            if channel not in ('updates','commands','matrix') or not isinstance(lease,str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}',lease):raise ValueError('Invalid bridge channel')
+            generation=self.target.generation
+            if not self.target.host or request.get('device')!=self.target.device or request.get('generation')!=generation:raise ValueError('Stadium connection changed; reconnect before editing')
+            if channel=='matrix':
+                async with self.midi_lock:
+                    if self.lease!=lease or not self.channels.get('commands') or not self.channels.get('updates') or not self.target.matrix:raise ValueError('USB Matrix is unavailable for this editor session')
+                    usb=await self.target.midi.inspect()
+                    if not usb.get('online') or usb.get('device')!=self.target.usb_device:raise ValueError('Matching USB Stadium disconnected')
+                    properties=await stadium.midi_settings(self.target.host,self.target.port)
+                    packets=matrix_packets(request.get('command',{}),properties)
+                    if self.target.generation!=generation or self.lease!=lease or writer.is_closing() or reader.at_eof():raise ValueError('Stadium connection changed')
+                    result=await self.target.midi.send(self.target.usb_device,packets)
+                    if not result.get('sent'):raise ValueError('USB MIDI send was not accepted; nothing was retried')
+                    await self.reply(writer,{'ok':True});return
+            async with self.lock:
+                if self.lease not in (None,lease) or channel in self.channels:raise ValueError('Another tablet owns this Stadium; disconnect it first')
+                self.last_activity=time.monotonic();self.lease=lease;self.channels[channel]=writer;self.writers.add(writer);registered=True
+            upstream_reader,upstream=await asyncio.wait_for(asyncio.open_connection(self.target.host,self.target.port+(channel=='commands')),5)
+            upstream.get_extra_info('socket').setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+            if generation!=self.target.generation:raise ValueError('Stadium connection changed')
+            await self.reply(writer,dict(ok=True,**self.target.status()))
+            tasks=[asyncio.create_task(self.pipe(reader,upstream)),asyncio.create_task(self.pipe(upstream_reader,writer))]
+            try:
+                await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                for task in tasks:task.cancel()
+                await asyncio.gather(*tasks,return_exceptions=True)
+        except (Exception,asyncio.CancelledError) as error:
+            # No payloads, secrets, peer addresses or raw exception text are logged.
+            if not writer.is_closing():
+                message=str(error) if isinstance(error,ValueError) else 'PedalBridge connection ended; uncertain commands were not retried'
+                try:await self.reply(writer,{'ok':False,'error':message})
+                except Exception:pass
+        finally:
+            if upstream:upstream.close()
+            if registered:
+                # Either stream ending invalidates the whole editor lease. Stale
+                # command sockets can never survive a subscriber/target change.
+                await self.invalidate(owner=writer)
+            writer.close()
+            try:await writer.wait_closed()
+            except Exception:pass
+            self.count-=1

@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BUILD=${PEDALBRIDGE_BUILD:-$ROOT/build}
+IDENTITY=${CODE_SIGN_IDENTITY:-Apple Development}
+mkdir -p "$BUILD"
+"$ROOT/work/venv/bin/python" -m PyInstaller --noconfirm --clean --onedir --name pedalbridge-server --paths "$ROOT" --distpath "$BUILD/server" --workpath "$BUILD/pyinstaller" --specpath "$BUILD" "$ROOT/scripts/server_entry.py" > "$ROOT/work/packaging.log" 2>&1
+APP="$BUILD/PedalBridge.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+ditto "$BUILD/server/pedalbridge-server" "$APP/Contents/Resources/Server"
+"$ROOT/work/venv/bin/python" "$ROOT/scripts/bundle_notices.py" "$APP/Contents/Resources/ThirdPartyNotices"
+cp "$ROOT/README.md" "$ROOT/ACKNOWLEDGMENTS.md" "$ROOT/LICENSE" "$APP/Contents/Resources/"
+swiftc -parse-as-library -O "$ROOT/mac/App.swift" -o "$APP/Contents/MacOS/PedalBridge"
+swiftc -O "$ROOT/mac/MIDI.swift" -o "$APP/Contents/Resources/pedalbridge-midi"
+python3 - "$APP" <<'PY'
+import pathlib,plistlib,sys
+app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.1.0',CFBundleVersion='1',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your Stadium on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
+(app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
+PY
+python3 - "$APP" "$IDENTITY" <<'PY'
+import pathlib,subprocess,sys
+app=pathlib.Path(sys.argv[1]);magic={b'\xfe\xed\xfa\xce',b'\xce\xfa\xed\xfe',b'\xfe\xed\xfa\xcf',b'\xcf\xfa\xed\xfe',b'\xca\xfe\xba\xbe',b'\xbe\xba\xfe\xca',b'\xca\xfe\xba\xbf'}
+for p in app.rglob('*'):
+ if p.is_file() and not p.is_symlink():
+  with p.open('rb') as f:head=f.read(4)
+  if head in magic:subprocess.run(['codesign','--force','--sign',sys.argv[2],'--timestamp=none',str(p)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+subprocess.run(['codesign','--force','--sign',sys.argv[2],'--timestamp=none',str(app)],check=True)
+subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+PY
+printf '%s\n' "$APP"

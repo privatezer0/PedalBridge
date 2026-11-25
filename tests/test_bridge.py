@@ -1,0 +1,81 @@
+import asyncio,json,ssl,tempfile,unittest
+from pathlib import Path
+from unittest.mock import AsyncMock,patch
+from pedalbridge.security import Identity
+from pedalbridge.server import Bridge,matrix_packets
+
+DEVICE='a'*64
+PROPERTIES={'global.midi.over.usb.c':1,'global.midi.channel':1,'global.midi.bcchannel':2,'global.midi.matrix.ch.qtr':3,'global.midi.matrix.ch.xlr':4,'global.midi.matrix.ch.phones':5}
+
+class FakeMIDI:
+    def __init__(self):self.online=True;self.sent=[]
+    async def inspect(self):return {'online':self.online,'device':DEVICE}
+    async def send(self,device,packets):self.sent.append((device,packets));return {'sent':True}
+class Target:
+    def __init__(self,port):self.host='127.0.0.1';self.port=port;self.device=DEVICE;self.generation='generation-1';self.matrix=True;self.usb_device=DEVICE;self.midi=FakeMIDI()
+    async def refresh(self):pass
+    def status(self):return {'protocol':1,'connected':bool(self.host),'device':self.device,'generation':self.generation,'matrix':self.matrix,'upstream':'USB'}
+
+class MatrixTests(unittest.TestCase):
+    def test_matrix_mapping_and_solo_release(self):
+        p=matrix_packets({'kind':'strip','output':3,'source':5,'field':'solo','value':127,'channel':5},PROPERTIES)
+        self.assertEqual(p,[[0xb4,80,127],[0xb4,80,0]])
+        self.assertEqual(matrix_packets({'kind':'panel','output':2,'channel':1},PROPERTIES),[[0xb0,9,8]])
+    def test_unavailable_sources_and_changed_channels(self):
+        for source,field,value,channel in [(16,'vol_',100,5),(5,'mute',0,5),(5,'program',100,5),(5,'pan_',128,5),(5,'vol_',100,4)]:
+            with self.assertRaises(ValueError):matrix_packets({'kind':'strip','output':3,'source':source,'field':field,'value':value,'channel':channel},PROPERTIES)
+        with self.assertRaises(ValueError):matrix_packets({'kind':'panel','output':2,'channel':5},PROPERTIES)
+
+class NetworkTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.identity=Identity(self.temp.name);self.connections=[]
+        async def echo(reader,writer):
+            try:
+                while data:=await reader.read(65536):writer.write(data);await writer.drain()
+            finally:writer.close()
+        self.updates=await asyncio.start_server(echo,'127.0.0.1',0);port=self.updates.sockets[0].getsockname()[1]
+        # Adjacent target ports are a protocol invariant. Reserve a pair, retry if needed.
+        for _ in range(30):
+            try:self.commands=await asyncio.start_server(echo,'127.0.0.1',port+1);break
+            except OSError:
+                self.updates.close();await self.updates.wait_closed();self.updates=await asyncio.start_server(echo,'127.0.0.1',0);port=self.updates.sockets[0].getsockname()[1]
+        else:raise RuntimeError('Could not reserve loopback port pair')
+        self.target=Target(port);self.bridge=Bridge(self.identity,self.target);self.port=await self.bridge.start('127.0.0.1',0)
+        self.tls=ssl.create_default_context(cafile=str(Path(self.temp.name)/'identity.pem'));self.tls.check_hostname=False
+    async def asyncTearDown(self):
+        for _,writer in self.connections:writer.close()
+        await self.bridge.stop();self.updates.close();self.commands.close();await self.updates.wait_closed();await self.commands.wait_closed();await asyncio.sleep(.02);self.temp.cleanup()
+    async def request(self,channel,session='session-123456789',**extra):
+        reader,writer=await asyncio.open_connection('127.0.0.1',self.port,ssl=self.tls);self.connections.append((reader,writer))
+        body=dict(protocol=1,token=self.identity.token,channel=channel,session=session,device=DEVICE,generation=self.target.generation);body.update(extra)
+        writer.write(json.dumps(body).encode()+b'\n');await writer.drain();reply=json.loads(await reader.readline());return reader,writer,reply
+    async def test_requires_authentication(self):
+        r,w,reply=await self.request('status',token='wrong');self.assertFalse(reply['ok']);self.assertIsNone(self.bridge.lease)
+    async def test_status_does_not_take_lease(self):
+        r,w,reply=await self.request('status');self.assertTrue(reply['ok']);self.assertTrue(reply['matrix']);self.assertIsNone(self.bridge.lease)
+    async def test_streams_are_opaque_and_single_owner(self):
+        r,w,reply=await self.request('updates');self.assertTrue(reply['ok']);c,cw,reply=await self.request('commands');self.assertTrue(reply['ok'])
+        data=bytes(range(256))*300;cw.write(data);await cw.drain();self.assertEqual(await c.readexactly(len(data)),data)
+        _,_,reply=await self.request('commands',session='other-session-12345');self.assertFalse(reply['ok'])
+        self.assertEqual(self.bridge.lease,'session-123456789')
+    async def test_one_stream_disconnect_closes_other_and_releases_lease(self):
+        r,w,_=await self.request('updates');c,cw,_=await self.request('commands');w.close();await w.wait_closed()
+        self.assertEqual(await asyncio.wait_for(c.read(),2),b'');await asyncio.sleep(.02);self.assertIsNone(self.bridge.lease)
+        r2,w2,reply=await self.request('updates',session='new-session-123456');self.assertTrue(reply['ok'])
+    async def test_stale_target_and_usb_unplug_refuse_midi(self):
+        await self.request('updates');await self.request('commands');command={'kind':'clearSolos','output':3,'channel':5}
+        _,_,reply=await self.request('matrix',generation='old',command=command);self.assertFalse(reply['ok'])
+        self.target.midi.online=False;_,_,reply=await self.request('matrix',command=command);self.assertFalse(reply['ok']);self.assertEqual(self.target.midi.sent,[])
+    async def test_matrix_checks_actual_channel_and_lease(self):
+        await self.request('updates');await self.request('commands');command={'kind':'strip','output':3,'source':5,'field':'solo','value':127,'channel':5}
+        with patch('pedalbridge.server.stadium.midi_settings',new=AsyncMock(return_value=PROPERTIES)):
+            _,_,reply=await self.request('matrix',command=command);self.assertTrue(reply['ok']);self.assertEqual(self.target.midi.sent[0][1],[[0xb4,80,127],[0xb4,80,0]])
+            command['channel']=1;_,_,reply=await self.request('matrix',command=command);self.assertFalse(reply['ok']);self.assertEqual(len(self.target.midi.sent),1)
+    async def test_generation_change_closes_session(self):
+        r,w,_=await self.request('updates');await self.request('commands');self.target.generation='new';await self.bridge.invalidate()
+        self.assertEqual(await asyncio.wait_for(r.read(),2),b'')
+    def test_pairing_identity_is_private_and_stable(self):
+        second=Identity(self.temp.name);self.assertEqual(second.pin,self.identity.pin);self.assertEqual(second.token,self.identity.token)
+        for path in Path(self.temp.name).iterdir():self.assertEqual(path.stat().st_mode&0o777,0o600)
+
+if __name__=='__main__':unittest.main()

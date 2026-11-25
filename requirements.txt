@@ -1,0 +1,5 @@
+cryptography>=44,<47
+zeroconf>=0.145,<1
+pyzmq>=26,<28
+msgpack>=1,<2
+python-rtmidi>=1.5,<2
