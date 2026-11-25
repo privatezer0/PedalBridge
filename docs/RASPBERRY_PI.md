@@ -87,7 +87,7 @@ Pi EEPROM auto-update is disabled in this appliance; no pedal firmware is change
 
 - Official expanded OS SHA256 checked against Raspberry Pi's Imager catalogue.
 - Pinned official Codex asset SHA256 checked; ARM64 binary executed successfully.
-- 31 Python tests pass on Mac, and the bridge suite passes in the ARM64 image.
+- 32 Python tests pass on Mac, and the bridge suite passes in the ARM64 image.
 - Booted a separate copy with a generic ARM64 VM kernel/modules, leaving the
   deliverable's Pi kernel/firmware untouched. SSH key login, boot-time relay,
   Cockpit account login, authenticated dashboard, real Stop/Start, private pairing

@@ -48,4 +48,10 @@ class DiscoveryAddresses(unittest.TestCase):
   rows=[{'addr_info':[{'family':'inet','local':'127.0.0.1'},{'family':'inet','local':'10.77.0.1'},{'family':'inet','local':'192.0.2.9'},{'family':'inet6','local':'fe80::1'}]}]
   with patch('pedalbridge.discovery.platform.system',return_value='Linux'),patch('pedalbridge.discovery.subprocess.check_output',return_value=json.dumps(rows).encode()):
    self.assertEqual(advertised_addresses(),[bytes([10,77,0,1]),bytes([192,0,2,9])])
+class ScopedUSBRoutes(unittest.TestCase):
+ def test_linux_link_local_uses_explicit_usb_scope(self):
+  from pedalbridge.discovery import route_interface
+  with patch('pedalbridge.discovery.platform.system',return_value='Linux'),patch('pedalbridge.discovery.socket.if_nametoindex',return_value=4),patch('pedalbridge.discovery.subprocess.check_output',return_value='[{"dev":"usb0"}]') as command:
+   self.assertEqual(route_interface('fe80::1%usb0'),'usb0')
+   self.assertEqual(command.call_args.args[0],['ip','-j','-6','route','get','fe80::1','oif','usb0'])
 if __name__=='__main__':unittest.main()

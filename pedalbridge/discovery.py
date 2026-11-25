@@ -28,7 +28,14 @@ def route_interface(host):
         if platform.system()=='Darwin':
             output=subprocess.check_output(['route','-n','get']+(['-inet6'] if ':' in host else [])+[host],text=True,timeout=2,stderr=subprocess.DEVNULL)
             return next(line.split(':',1)[1].strip() for line in output.splitlines() if line.strip().startswith('interface:'))
-        rows=json.loads(subprocess.check_output(['ip','-j','route','get',host],text=True,timeout=2,stderr=subprocess.DEVNULL));return rows[0]['dev']
+        address,_,scope=host.partition('%')
+        args=['ip','-j']+(['-6'] if ':' in address else [])+['route','get',address]
+        if scope:
+            # Linux iproute2 needs an output interface, not macOS's %zone spelling.
+            name=socket.if_indextoname(int(scope)) if scope.isdigit() else scope
+            socket.if_nametoindex(name)
+            args+=['oif',name]
+        rows=json.loads(subprocess.check_output(args,text=True,timeout=2,stderr=subprocess.DEVNULL));return rows[0]['dev']
     except (ValueError,OSError,subprocess.SubprocessError,StopIteration,KeyError,IndexError):return None
 
 
