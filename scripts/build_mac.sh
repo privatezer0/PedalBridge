@@ -10,11 +10,21 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 ditto "$BUILD/server/pedalbridge-server" "$APP/Contents/Resources/Server"
 "$ROOT/work/venv/bin/python" "$ROOT/scripts/bundle_notices.py" "$APP/Contents/Resources/ThirdPartyNotices"
 cp "$ROOT/README.md" "$ROOT/ACKNOWLEDGMENTS.md" "$ROOT/LICENSE" "$APP/Contents/Resources/"
+cp "$ROOT/assets/brand/pedalbridge-icon.png" "$APP/Contents/Resources/"
+ICONSET="$BUILD/PedalBridge.iconset"
+mkdir -p "$ICONSET"
+for SIZE in 16 32 128 256 512; do
+ sips -z "$SIZE" "$SIZE" "$ROOT/assets/brand/pedalbridge-icon.png" --out "$ICONSET/icon_${SIZE}x${SIZE}.png" >/dev/null
+ DOUBLE=$((SIZE * 2))
+ sips -z "$DOUBLE" "$DOUBLE" "$ROOT/assets/brand/pedalbridge-icon.png" --out "$ICONSET/icon_${SIZE}x${SIZE}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/PedalBridge.icns"
 swiftc -parse-as-library -O "$ROOT/mac/App.swift" -o "$APP/Contents/MacOS/PedalBridge"
 swiftc -O "$ROOT/mac/MIDI.swift" -o "$APP/Contents/Resources/pedalbridge-midi"
 python3 - "$APP" <<'PY'
 import pathlib,plistlib,sys
 app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.1.0',CFBundleVersion='1',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your Stadium on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
+info['CFBundleIconFile']='PedalBridge'
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
 PY
 python3 - "$APP" "$IDENTITY" <<'PY'

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="260" viewBox="0 0 1000 260" role="img" aria-label="PedalBridge">
+<defs><linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#c4d5ea"/><stop offset="1" stop-color="#819dbd"/></linearGradient></defs>
+<rect width="1000" height="260" rx="32" fill="#071329"/>
+<image x="14" y="14" width="232" height="232" href="pedalbridge-icon.png" xlink:href="pedalbridge-icon.png"/>
+<text x="274" y="146" font-family="Avenir Next,Helvetica Neue,Arial,sans-serif" font-size="88" font-weight="700" letter-spacing="-3" fill="url(#silver)">Pedal<tspan fill="#16d9ef">Bridge</tspan></text>
+<text x="279" y="189" font-family="Avenir Next,Helvetica Neue,Arial,sans-serif" font-size="18" letter-spacing="5" fill="#9eb7d5">YOUR TABLET. YOUR PEDALS. CONNECTED.</text>
+</svg>

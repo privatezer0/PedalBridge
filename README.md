@@ -1,5 +1,7 @@
 # PedalBridge
 
+![PedalBridge](assets/brand/pedalbridge-logo.svg)
+
 Keep your tablet wireless while your pedal stays connected to a Mac or Raspberry Pi.
 PedalBridge is a local, paired transport for **StadiumPad**. Quad Cortex support is
 planned separately; this release does not control Quad Cortex.
