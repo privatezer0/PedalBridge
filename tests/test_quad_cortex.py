@@ -60,4 +60,30 @@ class ContextQC(unittest.TestCase):
  def test_unknown_operations_never_reach_backend(self):
   q=self.engine();q.backend.lock=threading.RLock();q.valid=lambda *a:None
   with self.assertRaises(ValueError):q.request('rawUSB',{},'','')
+class MovePreservation(unittest.TestCase):
+ def test_native_model_signature_ignores_only_grid_column(self):
+  from pedalbridge.qc_engine.backend import Backend
+  from pyquadcortex.protocol.proto import Preset_pb2 as preset
+  p=preset.BinaryPreset();row=p.chains.add();row.row=0;m=row.models.add();m.hash=123;m.column=1
+  original=Backend.model_signatures(p);m.column=6
+  self.assertEqual(original,Backend.model_signatures(p));m.hash=124
+  self.assertNotEqual(original,Backend.model_signatures(p))
+ def test_dynamic_combo_meaning_survives_wire_rescaling(self):
+  from pedalbridge.qc_engine.backend import Backend
+  from pyquadcortex.protocol.proto import Preset_pb2 as preset
+  p=preset.BinaryPreset();m=p.chains.add().models.add();m.hash=123;m.column=1;v=m.params.add();v.index=4;v.dynamic_steps.extend(['Off','Gate','Amp']);v.dynamic_metadata.extend(['off','gate-id','amp-id']);v.param_values.add().float_value=.5
+  a=Backend.model_signature(m);m.column=6;v.ClearField('dynamic_steps');v.ClearField('dynamic_metadata');v.dynamic_steps.extend(['Off','Extra','Gate','Amp']);v.dynamic_metadata.extend(['off','extra-id','gate-id','amp-id']);v.param_values[0].float_value=2/3
+  self.assertEqual(a,Backend.model_signature(m));v.param_values[0].float_value=1/3;self.assertNotEqual(a,Backend.model_signature(m))
+ def test_sparse_rows_and_columns_are_addresses_not_array_indices(self):
+  from pedalbridge.qc_engine.backend import Backend
+  from pyquadcortex.protocol.proto import Preset_pb2 as preset
+  p=preset.BinaryPreset();row=p.chains.add();row.row=2;m=row.models.add();m.hash=123;m.column=6
+  self.assertIs(Backend.model_at(p,2,6),m);self.assertIsNone(Backend.model_at(p,2,0));self.assertIsNone(Backend.model_at(p,0,6))
+  b=Backend.__new__(Backend);b.preset=p;target=b.cell(dict(row=2,col=6));self.assertEqual((target.row,target.column,target.model_id),(2,6,123))
+ def test_trace_never_retains_encrypted_payload(self):
+  from pedalbridge.qc_engine.backend import Backend
+  import collections
+  b=Backend.__new__(Backend);b.trace_enabled=True;b.event_lock=threading.Lock();b.frame_counts=collections.Counter();b.frame_events=collections.deque(maxlen=128)
+  b.observe_frame(types.SimpleNamespace(message_type=2,payload=b'synthetic encrypted',encrypted=True))
+  self.assertNotIn('payload',b.frame_events[0]);self.assertEqual(b.frame_counts[2],1)
 if __name__=='__main__':unittest.main()

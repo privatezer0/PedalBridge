@@ -3,10 +3,10 @@ import asyncio,hashlib,json,secrets,threading,time,subprocess
 from pathlib import Path
 from .qc_engine.backend import Backend
 from pyquadcortex import protocol
-from pyquadcortex.protocol import session
+from pyquadcortex.protocol import session,framing
 
 READS={'refresh','select','slots','midiSettings','io','tunerState'}
-WRITES={'scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode'}
+WRITES={'scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
 BLOCKS={'parameter','bypass','model','remove','move','assign','capture'}
 
 def candidates():
@@ -17,8 +17,8 @@ def physical_key(d):
     return hashlib.sha256(bytes(d['path'])+b'\0'+str(d.get('serial_number') or '').encode()).hexdigest()
 
 class QuadCortex:
-    def __init__(self,directory,midi_helper=None):
-        self.midi_helper=midi_helper;self.lock=threading.RLock();self.device=None;self.physical=None;self.generation=secrets.token_hex(16);self.blocked=False;self.backend=Backend(Path(directory),connector=self.connect);self.backend.midi=self.midi
+    def __init__(self,directory,midi_helper=None,trace_enabled=False):
+        self.midi_helper=midi_helper;self.lock=threading.RLock();self.device=None;self.physical=None;self.generation=secrets.token_hex(16);self.blocked=False;self.backend=Backend(Path(directory),connector=self.connect,trace_enabled=trace_enabled);self.backend.midi=self.midi
     def connect(self,**kwargs):
         found=candidates()
         if len(found)!=1:raise RuntimeError('Connect exactly one Quad Cortex USB editor interface')
@@ -30,6 +30,19 @@ class QuadCortex:
             fresh=candidates()
             if len(fresh)!=1 or physical_key(fresh[0])!=physical:raise RuntimeError('Quad Cortex USB target changed')
             d=hid.device();d.open_path(selected['path']);return d
+        callback=kwargs.get('before_handshake')
+        def observed(transport):
+            if not callback or not callback.__self__.trace_enabled:
+                if callback:callback(transport)
+                return
+            handle=transport._handle_message
+            def record(reports):
+                try:callback.__self__.observe_frame(framing.decode_reports(reports))
+                except Exception:pass
+                handle(reports)
+            transport._handle_message=record
+            if callback:callback(transport)
+        kwargs['before_handshake']=observed
         original=session.open_device;session.open_device=open_selected
         try:q=protocol.connect(**kwargs)
         finally:session.open_device=original
@@ -66,7 +79,9 @@ class QuadCortex:
         b=self.backend
         with b.lock:
             self.valid(device,generation)
-            if action=='state':return b.snapshot
+            if action=='state':
+                if time.monotonic()-b.refreshed_at>.2:b.refresh()
+                return b.snapshot
             if action=='catalog':return b.catalog
             if action=='captures':return b.captures()
             if action!='command' or not isinstance(body,dict) or body.get('action') not in READS|WRITES:raise ValueError('Unsupported QCPad operation')
@@ -74,16 +89,17 @@ class QuadCortex:
             if op=='refresh':
                 result=b.command(body);self.blocked=False;return result
             if op in WRITES:
-                if self.blocked:raise ValueError('An earlier edit is unconfirmed. Use Refresh and review the pedal before editing again.')
+                if self.blocked and not (op=='tuner' and body.get('shown') is False):raise ValueError('An earlier edit is unconfirmed. Use Refresh and review the pedal before editing again.')
                 fresh=candidates()
                 if len(fresh)!=1 or physical_key(fresh[0])!=self.physical:raise ValueError('Quad Cortex USB identity changed')
-                native=b.q.version()
-                if hashlib.sha256(native.device_serial_number.encode()).hexdigest()!=device:raise ValueError('Quad Cortex native identity changed')
+                # The open HID handle is immutable and serial-verified at connection.
+                # Re-enumeration plus generation guards prevent retargeting; another
+                # Version request here only adds latency and cannot strengthen it.
                 b.refresh();self.valid(device,generation)
                 if not (op=='tuner' and body.get('shown') is False):self.validate_context(body)
                 b.private.mkdir(parents=True,exist_ok=True,mode=0o700)
                 data=b.preset.SerializeToString();path=b.private/('before-edit-'+str(time.time_ns())+'.preset');path.write_bytes(data);path.chmod(0o600)
-            try:return b.command(body)
+            try:return b.command(body,fresh_context=op in WRITES)
             except Exception:
                 if op in WRITES:self.blocked=True
                 raise ValueError('Quad Cortex did not confirm the operation. Nothing was retried. Use Refresh before editing again.') from None

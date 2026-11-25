@@ -11,6 +11,6 @@ The Mac app starts the saved Stadium connection once per app launch. A deliberat
 Quad Cortex0.2 uses one unique physical QC HID interface and native firmware/identity
 gate. Authenticated qcstatus is read-only; qc is a separate single editor lease with
 bounded typed request IDs. Preserve source credits/native backups/context/readback.
-Only explicit owner-authorized spare tests may write QC presets. Current task has
-read-only QC qualification; no full editor/save or Pi hardware claim. Never restore
+Only explicit owner-authorized spare tests may write QC presets. Scoped owner-authorized new-spare move/parameter/restoration checks passed; see
+docs/VALIDATION.md. No full editor parity or Pi hardware claim. Never restore
 the old public HTTP service or embed arbitrary USB/network destinations.

@@ -3,10 +3,10 @@
 ![PedalBridge](assets/brand/pedalbridge-logo.svg)
 
 Keep your tablet wireless while your pedal stays connected to a Mac or Raspberry Pi.
-PedalBridge is a local, paired helper for **StadiumPad and QCPad**. Version0.2.0(3)
+PedalBridge is a local, paired helper for **StadiumPad and QCPad**. Version0.2.1(4)
 adds a USB Quad Cortex editor adapter alongside the existing Stadium transport.
 
-## Quad Cortex — 0.2.0 (3)
+## Quad Cortex — 0.2.1 (4)
 
 Connect one Quad Cortex to the Mac by USB and close Cortex Control. Opening
 PedalBridge automatically starts both adapters; QC needs no hostname. Paste the
@@ -20,12 +20,14 @@ backups precede edits. Uncertain writes block further edits until explicit Refre
 no commands replay on reconnection. Tuner/tap use a separate identity-checked Mac
 USB MIDI helper and actual pedal USB MIDI settings. No audio routing changes.
 
-Real CorOS4.1.1 USB read-only connection and packaged pinned-TLS grid/catalog reads
-pass.19synthetic auth/lease/context tests pass, retaining Stadium regression coverage.
-QCPad0.3.0(12) is installed on the physical iPad Pro; on-device connection checks
-are recorded in QCPad TESTING.md. Full QC editing/save/restoration and performance MIDI remain unqualified until
-owner-authorized spare tests. Other firmware stays disabled. Pi QC HID source is
-portable, but Pi/AP and its performance MIDI are not hardware-qualified.
+Real CorOS4.1.1 and physical iPad Pro pinned-TLS connection pass. Owner-authorized
+new-spare tests confirm block movement in both directions, a parameter change,
+native mode readback and exact saved-spare restoration. Existing presets were not
+overwritten. 23 synthetic tests pass. See docs/VALIDATION.md for scoped evidence.
+QCPad0.3.1(13) adds touch fixes, separate modes and edited-block follow; pure pedal
+UI-selection mirroring remains unresolved. Gig/tuner sends succeeded but their
+pedal display state was not independently read back. Other firmware stays disabled.
+Pi/AP and Linux performance MIDI are not hardware-qualified.
 
 ## Historical first Stadium milestone — 0.1.0
 

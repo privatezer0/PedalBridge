@@ -19,7 +19,7 @@ async def run(args):
     identity=Identity(args.state)
     target=Target(args.stadium_host,args.stadium_port,args.route,USBMIDI(args.midi_helper))
     from .quad_cortex import QuadCortex
-    quad=QuadCortex(args.state/'QuadCortex Backups',args.qc_midi_helper)
+    quad=QuadCortex(args.state/'QuadCortex Backups',args.qc_midi_helper,trace_enabled=(args.state/'qc-ui-trace.enabled').is_file())
     bridge=Bridge(identity,target,quad);port=await bridge.start(args.bind,args.port)
     hostname=args.advertise_host or socket.gethostname().removesuffix('.local')+'.local'
     link=identity.link(hostname,port)
@@ -36,6 +36,9 @@ async def run(args):
         z=None
     try:
         while not stop.is_set():
+            if quad.backend.trace_enabled:
+                with quad.backend.event_lock:events={'recent':list(quad.backend.events),'counts':dict(quad.backend.frame_counts),'frames':list(quad.backend.frame_events)}
+                private_write(Path(args.state)/'qc-events-private.json',json.dumps(events).encode())
             private_write(Path(args.state)/'status.json',json.dumps(dict(target.status(),listening=True,port=port,pairingLink=link,editorConnected=bridge.lease is not None,quadCortex=quad.status(),qcEditorConnected=bridge.qc_writer is not None)).encode())
             try:await asyncio.wait_for(stop.wait(),1)
             except asyncio.TimeoutError:pass

@@ -1,3 +1,45 @@
+# QCPad 0.3.1 (13) / PedalBridge 0.2.1 (4) — 2026-11-24
+
+Local Network permission is resolved; the physical iPad Pro connects to the real
+QC through pinned TLS. Separate Stomps, Scenes, Gig View and Tuner buttons are
+implemented. Native mode events update the app. A single changed model/parameter
+block focuses its controls and corresponding catalog entry. Pure pedal screen
+selection is NOT supported: the complete inbound frame trace during owner amp /
+delay selections contained no identifiable selection message, and no safe outbound
+open-block-editor command was found. Do not claim bidirectional editor-window sync.
+
+Dragging uses an immediate local ghost and holds the touched DOM stable during
+polling. Native text selection/callouts are disabled on noneditable controls.
+Confirmed placement waits for the pedal response; queued edits are discarded if
+connection, preset, scene or model changes. No uncertain write retries.
+
+Owner explicitly authorized one newly empty spare and restoration. The current
+dirty tone was privately backed up and saved into that spare without overwriting
+any existing preset. Hardware checks passed: native Stomp/Scene/original mode
+readback; block move out and back; small amp parameter write/readback; exact saved
+spare reload, clean dirty flag, original mode restored; directory comparison shows
+all prior entries unchanged and only the new spare. Dynamic TRIGGER option labels
+and metadata stayed identical through all eight scenes despite wire rescaling.
+Gig View requests and identity-checked tuner on/off sends succeeded; physical
+screen appearance/tuner state were not independently confirmed. The first move
+included a slow initial directory burst; return move was about 1.46 seconds end to
+end. Immediate finger tracking is browser-tested, not a physical touch latency claim.
+
+23 helper unit tests, three browser tablet layouts and the sync/touch regression
+suite pass. The suite covers stable active-drag DOM, one move, changed-block follow,
+mode/tuner requests, scene updates and reconnect selection reset. Mac helper now
+waits for its child to stop on quit, with a bounded own-child watchdog; clean quit
+left no helper orphan. Research frame capture is local opt-in only; private raw
+traces, presets and pairing material must never be committed.
+
+Final signed build13 installed in place on physical Pro. Fresh native report
+confirms connected=true, 32 cells, controls, all four mode buttons, selection/callout
+styles disabled, landscape 1366×999, bridgeOnly=true and driverBundled=false.
+Screenshot inspected; selected model highlighted and footer visible.
+No TestFlight upload, Pi qualification or full desktop feature parity claim.
+
+---
+
 # PedalBridge0.2.0(3) / Quad Cortex — November24,2026
 
 - Signed standalone Mac package installs/runs and automatically connects both saved

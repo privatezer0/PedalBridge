@@ -67,10 +67,26 @@ CorOS4.1.1 uses upstream4.1 EXPERIMENTAL support, other firmware blocked.
 and MIT notices retained. Before a write, refresh native state, compare
 preset/scene/model/parameter context, save private native preset bytes, then perform
 the typed operation with native readback. Failed operations never automatically
-retry; explicit Refresh is required. Full hardware-write qualification is pending.
+retry; explicit Refresh is required. Scoped owner-authorized spare move/parameter/restoration qualification passes; see VALIDATION.md.
 
 The Mac starts QC even without a configured Stadium. QC backups are separate under
 Application Support/PedalBridge, owner-only permissions; never published. Tuner/tap
 are restricted native CoreMIDI commands to one online QC USBVendorProduct endpoint
 with fresh physical HID and actual MIDI channel checks. Linux performance MIDI and
 Pi/AP remain unqualified; no arbitrary fallback endpoint is used.
+
+## Sync and move integrity — 0.2.1
+
+One fresh preflight is reused under the same lock. The open HID handle is immutable,
+serial-verified at connect and generation-guarded; physical identity is checked
+beside writes. Removing redundant Version/preflight reads reduces overhead without
+replaying writes. Move confirmation uses logical sparse grid addresses and compares
+all model data, preserving unknown fields. Dynamic combo values compare selected
+label plus metadata because QC rescales their numeric encoding when lists change.
+Only one move is sent; bounded subsequent reads await confirmation.
+
+Raw research tracing is disabled normally. A local owner-only state marker
+`qc-ui-trace.enabled` enables bounded private capture for an explicit investigation;
+remove it when finished. Never publish traces. Normal state listeners still process
+mode/scene/grid events without collecting raw payloads. Mac quit waits for child
+exit with a bounded watchdog targeting only its own process.
