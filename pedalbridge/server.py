@@ -42,7 +42,11 @@ class Target:
         async with self.lock:
             try:
                 host,route=await asyncio.to_thread(resolve_target,self.configured_host,self.mode)
-                device=await stadium.identity(host,self.port);usb=await self.midi.inspect() if self.midi else {}
+                device=await stadium.identity(host,self.port)
+                # USB MIDI is an optional capability. ALSA exhaustion/missing
+                # drivers must not mark a healthy Wi-Fi editor unavailable.
+                try:usb=await self.midi.inspect() if self.midi else {}
+                except Exception:usb={}
                 verified=None
                 if usb.get('online') is True:
                     if route=='USB':verified=(host,device)

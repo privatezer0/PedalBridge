@@ -79,3 +79,19 @@ class NetworkTests(unittest.IsolatedAsyncioTestCase):
         for path in Path(self.temp.name).iterdir():self.assertEqual(path.stat().st_mode&0o777,0o600)
 
 if __name__=='__main__':unittest.main()
+
+
+class OptionalUSBHealth(unittest.IsolatedAsyncioTestCase):
+    async def test_alsa_failure_cannot_drop_healthy_wifi_or_change_its_generation(self):
+        from pedalbridge.server import Target as RealTarget
+        midi=FakeMIDI();midi.inspect=AsyncMock(side_effect=RuntimeError('ALSA unavailable'))
+        target=RealTarget('example.test',mode='wifi',midi=midi)
+        with patch('pedalbridge.server.resolve_target',return_value=('192.0.2.8','Wi-Fi/LAN')),patch('pedalbridge.server.stadium.identity',new=AsyncMock(return_value=DEVICE)):
+            await target.refresh();generation=target.generation
+            for _ in range(3):await target.refresh()
+        self.assertTrue(target.status()['connected']);self.assertFalse(target.matrix)
+        self.assertEqual(target.generation,generation);self.assertIsNone(target.error)
+    def test_wifi_only_does_not_open_an_alsa_client(self):
+        from pedalbridge.midi import USBMIDI
+        with patch('pedalbridge.midi.Path.glob',return_value=[]),patch.dict('sys.modules',{'rtmidi':None}):
+            self.assertEqual(USBMIDI._linux_inspect(),{'online':False})

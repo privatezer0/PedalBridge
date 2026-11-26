@@ -35,15 +35,19 @@ class USBMIDI:
             except asyncio.TimeoutError:proc.kill();await proc.wait()
     @staticmethod
     def _linux_inspect():
-        import rtmidi
         devices=set()
         for file in Path('/sys/bus/usb/devices').glob('*/product'):
             if 'helix stadium' in file.read_text().lower():
                 serial=file.parent/'serial'
                 if serial.exists():devices.add(hashlib.sha256(serial.read_text().strip().encode()).hexdigest())
-        midi=rtmidi.MidiOut();ports=[(i,n) for i,n in enumerate(midi.get_ports()) if 'helix stadium' in n.lower()]
-        if len(devices)==1 and len(ports)==1:return {'online':True,'device':next(iter(devices)),'port':ports[0][0]}
-        return {'online':False}
+        if len(devices)!=1:return {'online':False}
+        import rtmidi
+        midi=rtmidi.MidiOut()
+        try:
+            ports=[(i,n) for i,n in enumerate(midi.get_ports()) if 'helix stadium' in n.lower()]
+            if len(ports)==1:return {'online':True,'device':next(iter(devices)),'port':ports[0][0]}
+            return {'online':False}
+        finally:midi.close_port()
     def _linux_send(self,device,packets):
         import rtmidi
         match=self._linux_inspect()

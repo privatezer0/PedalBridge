@@ -1,13 +1,19 @@
 #!/bin/bash
 # Explicit owner-only appliance mode: Wi-Fi/private-link access replaces web login.
 set -euo pipefail
-[ "$(uname -s)" = Linux ] && [ "$EUID" = 0 ] && [ "$#" = 1 ]
+[ "$(uname -s)" = Linux ] && [ "$EUID" = 0 ] && [ "$#" -ge 1 ] && [ "$#" -le 2 ]
 admin=$1
+units=/etc/systemd/system; config=/etc/pedalbridge; helper=/usr/local/sbin/pedalbridge-web-access
+if [ "${2:-}" = --runtime ]; then
+    units=/run/systemd/system; config=/run/pedalbridge; helper=/run/pedalbridge/web-access
+elif [ "$#" != 1 ]; then
+    exit 2
+fi
 [[ "$admin" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]
 getent passwd "$admin" >/dev/null
 group=$(id -gn "$admin")
-install -d -m 750 /etc/pedalbridge
-cat > /etc/pedalbridge/web-access.nft <<'NFT'
+install -d -m 750 "$config"
+cat > "$config/web-access.nft" <<'NFT'
 table inet pedalbridge_web {
     chain input {
         type filter hook input priority -5; policy accept;
@@ -18,8 +24,8 @@ table inet pedalbridge_web {
     }
 }
 NFT
-chmod 600 /etc/pedalbridge/web-access.nft
-cat > /usr/local/sbin/pedalbridge-web-access <<'SH'
+chmod 600 "$config/web-access.nft"
+cat > "$helper" <<'SH'
 #!/bin/bash
 set -euo pipefail
 temporary=$(mktemp)
@@ -27,11 +33,13 @@ trap 'rm -f "$temporary"' EXIT
 if nft list table inet pedalbridge_web >/dev/null 2>&1; then
     echo 'delete table inet pedalbridge_web' >> "$temporary"
 fi
-cat /etc/pedalbridge/web-access.nft >> "$temporary"
+SH
+printf 'cat %q >> "$temporary"\n' "$config/web-access.nft" >> "$helper"
+cat >> "$helper" <<'SH'
 nft -f "$temporary"
 SH
-chmod 755 /usr/local/sbin/pedalbridge-web-access
-cat > /etc/systemd/system/pedalbridge-web-access.service <<'UNIT'
+chmod 755 "$helper"
+cat > "$units/pedalbridge-web-access.service" <<UNIT
 [Unit]
 Description=Restrict the owner-session web console to private Pi links
 After=nftables.service
@@ -39,18 +47,18 @@ Before=cockpit.service
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/sbin/pedalbridge-web-access
+ExecStart=$helper
 RemainAfterExit=yes
 UNIT
-install -d /etc/systemd/system/cockpit.service.d
-cat > /etc/systemd/system/cockpit.service.d/pedalbridge-access.conf <<'UNIT'
+install -d "$units/cockpit.service.d"
+cat > "$units/cockpit.service.d/pedalbridge-access.conf" <<'UNIT'
 [Unit]
 Requires=pedalbridge-web-access.service
 After=pedalbridge-web-access.service
 UNIT
 for unit in cockpit-wsinstance-https@.service cockpit-wsinstance-http.service; do
-    install -d "/etc/systemd/system/$unit.d"
-    cat > "/etc/systemd/system/$unit.d/pedalbridge-local.conf" <<UNIT
+    install -d "$units/$unit.d"
+    cat > "$units/$unit.d/pedalbridge-local.conf" <<UNIT
 [Service]
 DynamicUser=no
 User=$admin

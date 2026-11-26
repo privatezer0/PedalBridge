@@ -138,3 +138,24 @@ Browser regression checks cover real Clipboard API and legacy copy, blocked
 clipboard/manual selection, selection surviving refresh, and an empty-link button
 at desktop/tablet widths. Run `tests/cockpit-copy.cjs` with an installed Playwright
 module; `PLAYWRIGHT_MODULE` and `CHROME_PATH` optionally select existing tooling.
+
+## Wi-Fi editor health and temporary console recovery — November 26, 2026
+
+USB MIDI discovery is optional. An ALSA failure must disable Matrix rather than
+mark a separately verified Stadium Wi-Fi editor unavailable. Linux now avoids
+opening an ALSA client when no unique physical Stadium USB device exists, and
+closes discovery ports. Tests inject repeated MIDI failures and verify healthy
+Wi-Fi identity/generation remain stable with Matrix false.
+
+After deploying the fix, eight live samples across48seconds retained both Stadium
+and tablet editor connections, with Matrix false and no health errors. The physical
+iPad independently reported connected,20 blocks and incoming events. This verifies
+read-only connectivity; it is not a long-duration guarantee or a preset write test.
+
+The earlier filesystem damage made persistent Cockpit drop-in directories
+unreadable and allowed the login screen to return. `enable-local-web.sh jason
+--runtime` restores the requested owner session and the same private-link firewall
+using `/run` files. A fresh browser without cookies/password verified dashboard,
+helper status and real user PTY after this recovery. Runtime restoration lasts
+until reboot only: durable repair still awaits stable power/offline filesystem
+repair. No broad firewall flush, account password change or pedal write occurred.
