@@ -9,12 +9,15 @@ private and never publish them or commit them to Git.
 
 ## Turn it on
 
-1. Insert the flashed card. Connect Ethernet at home if available. Connect your
-   pedal's USB to the **Pi** and power the Pi with an appropriate Pi 5 supply.
-2. PedalBridge starts automatically. With Ethernet, browse to
-   `https://pedalbridge.local:9090`. Without a LAN, join the unit-specific
-   **PedalBridge-…** hotspot listed on the private setup sheet, then open
-   `https://10.77.0.1:9090`.
+1. Insert the flashed card, connect the pedal's USB to the **Pi**, and power it.
+   Ethernet is optional; this owner's home setup uses Wi-Fi.
+2. On the tablet, join the unit-specific **PedalBridge-…** Wi-Fi hotspot using
+   the private setup sheet's Wi-Fi password. Open `https://10.77.0.1:9090`.
+   For home-network access, use **Network → Join another Wi-Fi network**, enter
+   the home network details on the Pi dashboard, then select **Join Wi-Fi**.
+   The Pi's hotspot disconnects when its single radio joins the home network.
+   Reconnect the tablet to that same home Wi-Fi and open
+   `https://pedalbridge.local:9090`. No card reflash is required for this setup.
 3. Sign in as `piadmin`, using that sheet's dashboard password. Cockpit generates
    its own HTTPS certificate on first boot. On first use, verify the local Pi's
    certificate via your trusted SSH connection before accepting it in the browser.
@@ -48,11 +51,12 @@ cd ~/Projects/PedalBridge
 codex
 ```
 
-Complete that one-time account login yourself. Codex needs Internet; Ethernet can
-provide uplink while the onboard radio hosts the tablet hotspot. Local tablet/
-pedal editing works without Internet. The single onboard Wi-Fi radio uses either
-AP or client mode; switching to a venue/home Wi-Fi network replaces the hotspot.
-Keep Ethernet or SSH recovery available when switching. US regulatory region is
+Complete that one-time account login yourself. Codex needs Internet, available
+when the Pi joins home Wi-Fi. Local tablet/pedal editing works without Internet.
+The single onboard Wi-Fi radio uses either AP or client mode; joining home Wi-Fi
+replaces the hotspot. Before leaving home for standalone use, select **Enable
+portable hotspot** in the dashboard, then reconnect the tablet to that hotspot.
+Automatic failed-client recovery is not hardware-qualified. US regulatory region is
 configured for this owner's unit. No Mac network settings are changed.
 
 The editable source checkout is separate from the root-owned installed relay under
