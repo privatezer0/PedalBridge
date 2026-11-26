@@ -135,3 +135,17 @@ achieved. cmp stopped at its first difference; it did not verify the remaining
 tail. The saved software image remains unchanged. This independently reproduces
 the mismatch using macOS's own transfer/comparison tools, but does not establish
 which storage component or OS path caused it. Further full-image rewrites stopped.
+
+## Replacement card delivered — November 25, 2026
+
+A different128GB microSD passed the native macOS method: dd exit0, cmp exit0
+after all8,589,934,592image bytes compared equal. The card was safely ejected.
+Before erasure, the owner's requested backup was completed and all909non-system
+files/6,778,751,363bytes compared equal on external storage. Additional files not
+included in the Finder photo selection were preserved separately, with no
+unrelated destination files overwritten. Private inventories and receipts stay
+outside Git. The saved image remains identical to the previously tested image.
+
+This delivers a verified image copy, not a full-card capacity certification or
+a physical Pi5 hardware pass. The earlier-card failure cause is not proven,
+although the same image and native method succeeded on the replacement.
