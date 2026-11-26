@@ -106,3 +106,24 @@ References: [official Pi OS downloads](https://www.raspberrypi.com/software/oper
 [Cockpit](https://cockpit-project.org/),
 [official Codex CLI](https://github.com/openai/codex),
 [Codex authentication](https://developers.openai.com/codex/auth).
+
+## Saved-image recheck and macOS copy method — November 25, 2026
+
+The saved 8 GiB image was rechecked in an ARM64 QEMU VM using a disposable
+qcow2 overlay. The generic test kernel requires its matching modules in that
+overlay; the Pi image retains its Raspberry Pi kernel/modules and remains
+unchanged. With the test modules, a normal VM boot mounted the FAT boot volume,
+started PedalBridge, SSH and Cockpit, passed authenticated dashboard/terminal-page
+checks, and ran Codex 0.172.0. This is software boot evidence, not Pi 5 firmware,
+Wi-Fi AP or USB-pedal hardware qualification.
+
+For the next owner-card attempt, use macOS `/bin/dd` with 1 MiB blocks to copy the
+verified image, then `/bin/sync` and `/usr/bin/cmp` limited to the exact image length.
+The small permission launcher only obtains the explicitly approved removable-card
+handle; dd transfers all image bytes and cmp performs the comparison. Do not call
+a card ready on dd success alone. Earlier Imager and custom-writer readbacks failed,
+including data differing in the last 32 MiB. A subsequent tiny test passed but a
+whole-tail repair failed, so neither that test nor image bootability establishes
+card reliability. No root cause has been proven. The owner confirmed the reader is
+already directly attached; hub entries in the registry may be internal to it and
+do not establish an external dock or a hub fault.
