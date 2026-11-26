@@ -1,0 +1,12 @@
+[Unit]
+Description=Prefer saved home Wi-Fi or restore PedalBridge hotspot
+Wants=NetworkManager.service
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pedalbridge-network-watch boot
+TimeoutStartSec=100
+
+[Install]
+WantedBy=multi-user.target

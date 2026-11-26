@@ -1,0 +1,11 @@
+[Unit]
+Description=Check PedalBridge Wi-Fi recovery periodically
+
+[Timer]
+OnBootSec=100
+OnUnitInactiveSec=15
+AccuracySec=2
+Unit=pedalbridge-network-watch.service
+
+[Install]
+WantedBy=timers.target

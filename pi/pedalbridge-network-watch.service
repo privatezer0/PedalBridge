@@ -1,0 +1,8 @@
+[Unit]
+Description=Recover a lost PedalBridge Wi-Fi connection
+After=NetworkManager.service pedalbridge-network-boot.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pedalbridge-network-watch check
+TimeoutStartSec=100

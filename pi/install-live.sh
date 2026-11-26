@@ -39,6 +39,10 @@ chmod 750 /etc/pedalbridge
 chmod 640 /etc/pedalbridge/config.json
 install -m 755 "$source/pi/admin.py" /usr/local/sbin/pedalbridge-admin
 install -m 755 "$source/pi/network_switch.py" /usr/local/sbin/pedalbridge-network-switch
+install -m 755 "$source/pi/network_watch.py" /usr/local/sbin/pedalbridge-network-watch
+for unit in pedalbridge-network-boot.service pedalbridge-network-watch.service pedalbridge-network-watch.timer; do
+    install -m 644 "$source/pi/$unit" "/etc/systemd/system/$unit"
+done
 install -m 644 "$source/pi/pedalbridge-live.service" /etc/systemd/system/pedalbridge.service
 visudo -cf /etc/sudoers.d/pedalbridge-dashboard
 install -d /usr/share/cockpit/pedalbridge
@@ -63,6 +67,9 @@ if [ "$(nmcli -g GENERAL.CONNECTION device show wlan0)" != pedalbridge-ap ]; the
 fi
 # Keep the original account, passwords, SSH host keys, machine-id, cloud-init,
 # hostname, partitions, boot configuration and firmware exactly as they are.
+if tar -tf "$codex" | grep -x 'bin/codex' >/dev/null; then
+    python3 "$source/pi/install_codex.py" "$codex" "$source/pi/codex-package-release.json"
+else
 python3 - "$source/pi/codex-release.json" "$codex" <<'PY'
 import hashlib,json,sys,tarfile
 from pathlib import Path
@@ -74,6 +81,7 @@ with tarfile.open(archive) as bundle:
     assert len(members)==1
     path=Path('/usr/local/bin/codex');path.write_bytes(bundle.extractfile(members[0]).read());path.chmod(0o755)
 PY
+fi
 install -d /usr/share/doc/codex
 install -m 644 "$source/pi/CODEX-LICENSE" /usr/share/doc/codex/LICENSE
 home=$(getent passwd "$admin" | cut -d: -f6)
@@ -92,6 +100,8 @@ if [ ! -e "$home/.codex/config.toml" ]; then
 fi
 systemctl daemon-reload
 systemctl enable --now avahi-daemon cockpit.socket pedalbridge.service
+systemctl enable pedalbridge-network-boot.service
+systemctl enable --now pedalbridge-network-watch.timer
 PYTHONPATH="$source" /opt/pedalbridge/venv/bin/python -m unittest discover -s "$source/tests" -q
 systemctl is-active NetworkManager ssh cockpit.socket pedalbridge.service
 codex --version

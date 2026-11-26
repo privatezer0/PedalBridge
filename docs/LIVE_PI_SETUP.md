@@ -61,6 +61,10 @@ operations remain separate checks.
 ## Codex on the headless Pi
 
 The pinned official ARM64 Codex CLI is installed as `/usr/local/bin/codex`.
+The full official package also supplies its code-mode and execution hosts;
+`pi/install_codex.py` verifies the pinned package checksum before installing it.
+Account state is preserved. A read-only Codex terminal command was verified on
+the live Pi using its direct home Internet connection, without a Mac proxy.
 Run it as the existing owner, not root. The editable project lives at
 `~/Projects/PedalBridge`; the daemon runs a separate copy under `/opt/pedalbridge`.
 
@@ -74,3 +78,49 @@ can carry authentication over SSH without changing the Mac's default route.
 No temporary proxy is written into the runtime service or shell profile.
 
 Official authentication guide: https://learn.chatgpt.com/docs/auth
+
+## Home Wi-Fi with portable fallback
+
+Save a home network using the dashboard's Network section. Its credentials stay
+in the root-only NetworkManager profile, never process arguments or logs. Home
+Wi-Fi has higher autoconnect priority than the portable AP and one automatic
+activation retry. At every boot `pedalbridge-network-boot.service` explicitly
+tries the saved client profile with a 30-second limit, then restores the AP if
+joining fails. No Internet probe is used to decide whether to keep a working
+home connection; an ISP outage should not disconnect local tablet control.
+
+A 15-second watchdog recovers a disconnected wlan0, using the same bounded
+home-then-hotspot switch. Once AP mode is active it stays active, avoiding
+repeated disconnections for tablets at a venue. To return to home mode, reboot
+or select Join Wi-Fi in the dashboard. A single Wi-Fi radio runs either home
+client mode or its hotspot; both are not advertised simultaneously. The home
+network supplies Internet for Codex; the portable AP alone does not.
+
+At home use `https://pedalbridge.local:9090/pedalbridge` and
+`ssh jason@pedalbridge.local`; on the hotspot use `10.77.0.1`. Discovery advertises
+actual interface addresses; tablets may need to rediscover/reconnect after the
+address changes. Networking operations share a lock and do not restart or modify
+pedal presets, mixer settings, SSH identity or studio Mac networking.
+
+### Physical validation and current storage blocker — November 26, 2026
+
+The first join with a nonmatching SSID restored the hotspot. Joining the correct
+home SSID obtained DHCP/DNS/Internet; a Codex response and read-only terminal tool
+command succeeded without any proxy. The Pi then rebooted and automatically
+rejoined home Wi-Fi; bridge and watchdog were active, boot recovery exited 0 and
+a direct HTTPS Internet check returned 200.
+
+That same reboot exposed ext4 metadata/bitmap-checksum errors affecting the new
+Codex directory and some web-console systemd drop-ins. Codex currently cannot
+launch from that directory; the full setup is not ready for standalone delivery.
+The firmware reports a historical low-voltage event, but the exact cause of the
+filesystem damage is not established. The owner is still waiting for the official
+power supply. Further Pi installs/repairs are paused until power is stable. Do
+not run fsck against the mounted root filesystem or repeat card flashes.
+
+A protected backup on the Mac contains readable home/AP profiles, Codex account
+state and bridge pairing identity (all eight critical files present and readable).
+The wider backup returned errors, so do not claim every OS file was preserved.
+Credentials, backup archives and diagnostic logs must stay out of Git. Recheck
+and repair offline only after stable power, then revalidate console, Codex and
+both networking modes. Source tests pass (47); that does not certify storage.

@@ -37,7 +37,7 @@ def wifi(b):
  if not 1<=len(ssid.encode())<=32 or not 8<=len(password)<=63 or any(ord(c)<32 or c in '\\' for c in ssid+password):raise ValueError('Use a network name and an 8–63 character password without control characters or backslashes')
  # Values never enter shell or process arguments; keyfile is root-only.
  path=Path('/etc/NetworkManager/system-connections/pedalbridge-client.nmconnection')
- write_private(path,f'[connection]\nid=pedalbridge-client\ntype=wifi\ninterface-name=wlan0\nautoconnect=true\nautoconnect-priority=200\n\n[wifi]\nmode=infrastructure\nssid={ssid}\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={password}\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n')
+ write_private(path,f'[connection]\nid=pedalbridge-client\ntype=wifi\ninterface-name=wlan0\nautoconnect=true\nautoconnect-priority=200\nautoconnect-retries=1\n\n[wifi]\nmode=infrastructure\nssid={ssid}\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={password}\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n')
  call(['nmcli','connection','load',str(path)])
  call(['nmcli','connection','modify','pedalbridge-ap','connection.autoconnect','yes'])
  # systemd detaches activation so losing the browser link cannot abort it.

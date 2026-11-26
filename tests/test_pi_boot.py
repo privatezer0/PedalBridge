@@ -39,3 +39,27 @@ class BootReport(unittest.TestCase):
  def test_refuses_to_write_to_unmounted_boot_path(self):
   with tempfile.TemporaryDirectory() as d,patch.object(report.os.path,'ismount',return_value=False):
    self.assertFalse(report.write_report(d,{'stage':'failed'}));self.assertEqual(list(Path(d).iterdir()),[])
+
+class AutomaticNetworkRecovery(unittest.TestCase):
+ def fake(self,active,saved='pedalbridge-client'):
+  return Mock(side_effect=[subprocess.CompletedProcess([],0,active),subprocess.CompletedProcess([],0,saved),subprocess.CompletedProcess([],0,'')])
+ def test_boot_prefers_home_even_if_ap_autoconnected_first(self):
+  watch=load('network_watch');run=self.fake('pedalbridge-ap')
+  self.assertEqual(watch.maintain(True,run),'checked')
+  self.assertEqual(run.call_args.args[0],['/usr/local/sbin/pedalbridge-network-switch','wifi'])
+ def test_portable_hotspot_clients_are_not_repeatedly_disconnected(self):
+  watch=load('network_watch');run=self.fake('pedalbridge-ap')
+  self.assertEqual(watch.maintain(False,run),'hotspot');self.assertEqual(run.call_count,1)
+ def test_lost_wifi_recovers_with_bounded_saved_home_attempt(self):
+  watch=load('network_watch');run=self.fake('--')
+  self.assertEqual(watch.maintain(False,run),'checked');self.assertEqual(run.call_args.args[0][-1],'wifi')
+  self.assertLessEqual(run.call_args.kwargs['timeout'],85)
+ def test_no_saved_home_still_restores_hotspot(self):
+  watch=load('network_watch');run=self.fake('--','')
+  watch.maintain(True,run);self.assertEqual(run.call_args.args[0][-1],'hotspot')
+ def test_healthy_home_and_unrelated_profiles_are_untouched(self):
+  watch=load('network_watch')
+  for name,expected in [('pedalbridge-client','client'),('OwnerOtherProfile','unmanaged')]:
+   run=self.fake(name);self.assertEqual(watch.maintain(True,run),expected);self.assertEqual(run.call_count,1)
+
+if __name__=='__main__':unittest.main()

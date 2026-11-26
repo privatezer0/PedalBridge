@@ -18,5 +18,9 @@ def switch(mode, run=subprocess.run):
 
 if __name__ == '__main__':
     if os.geteuid() != 0 or len(sys.argv) != 2: sys.exit('Administrator network operation required')
-    try: print('PedalBridge network mode: '+switch(sys.argv[1]))
+    import fcntl
+    try:
+        with open('/run/pedalbridge-network.lock', 'w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            print('PedalBridge network mode: '+switch(sys.argv[1]))
     except Exception: sys.exit('Network activation failed; inspect local network status')

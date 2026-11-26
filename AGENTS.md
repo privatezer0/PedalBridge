@@ -32,3 +32,11 @@ reboot persistence still require qualification. Explicit owner-only web mode is
 pi/enable-local-web.sh; keep its private-link firewall and user-session boundary.
 Codex login uses official device authorization as the owner; never commit auth
 state. The temporary isolated Mac DHCP listener must remain until owner stops it.
+
+
+CURRENT Pi blocker (2026-11-26): after successful home-Wi-Fi join, Codex tool test
+and reboot auto-rejoin, ext4 reported damaged metadata/bitmap checksums. Codex
+and some Cockpit drop-ins are unreadable. Owner still awaits official PSU; stop
+Pi writes/repairs until stable power. Historical undervoltage recorded; cause is
+unproven. Eight critical configuration/auth/identity files backed up privately
+on Mac. Do not claim full readiness, run fsck mounted, or repeat image flashes.
