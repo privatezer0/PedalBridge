@@ -61,3 +61,13 @@ resend uncertain edits. Full mode is forceable even with good Wi-Fi. Remember he
 and mode; no settings popup on normal launch. QCPad Bluetooth remains deferred.
 The Pi has now booted on its official PSU (throttled=0x0); existing SD bitmap checksum
 damage persists. Do not run mounted fsck or reflash it. Isolated Mac DHCP stays up.
+
+Current QCPad direction (2026-11-26) supersedes the earlier Bluetooth deferral.
+QCPad0.4 supports the same BLE appliance channels, with an independent saved helper
+and QC lease, alongside an experimental native iPad USB route. Actual Pi QC HID
+Version/live-grid and actual iPad BLE reads/reconnect are qualified; tone/save writes
+were not exercised on this route in that session. Linux interface5 metadata0/0
+requires exact sysfs ancestry and measured descriptor hash, then a matching hidraw
+endpoint. Do not revert to the openable-but-silent libusb session or broaden raw
+USB/audio permissions. Optional compactState suppresses only identical idle snapshots;
+legacy clients keep full replies. Direct iPad DriverKit testing is separate.

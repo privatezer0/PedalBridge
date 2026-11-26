@@ -91,3 +91,27 @@ No TestFlight upload, Pi qualification or full desktop feature parity claim.
   requested or used, no original preset recalled or saved, no audio/default/gain
   settings changed. Firmware/profile is locally experimental, not upstream verified.
 - Pi/AP and Linux performance MIDI remain unqualified. No TestFlight upload.
+
+## 2026-11-26 — actual Pi Quad Cortex HID qualification
+
+The connected CorOS 4.1.1 QC enumerated interface 5 with usage metadata 0/0 on
+Pi hidapi-libusb, whose path is USB topology rather than /dev/hidraw. A strict
+sysfs fallback now checks VID/PID, interface number/class and the complete measured
+32-byte report-descriptor SHA256 before accepting this metadata omission. Neither
+another HID interface nor a VID/PID match alone is sufficient.
+
+The libusb handle opened but its Version handshake stayed silent. The new Linux
+transport uses the descriptor-matched hidraw endpoint and the existing QC-only
+udev group permission, avoiding USB configuration/audio/MIDI claims. The actual
+Pi service then completed the native CorOS 4.1.1 gate and reported connected USB.
+No preset recall, parameter or save write was used for this qualification.
+
+QCPad0.4.0(15) on the actual M1 iPad Pro completed Bluetooth discovery/selection,
+live QC grid read and saved-helper reconnect after app restart. The optional
+compactState handshake returns a 48-byte unchanged result instead of repeating a
+56,329-byte idle snapshot. Local Pi loopback read measurements were 58.9ms for the
+first hardware-backed snapshot and about6ms for unchanged reads; these are NOT
+end-to-end Bluetooth latency measurements. This session performed no QC tone/save
+writes. Full direct iPad USB qualification is separate and still pending a cable
+move. All94 helper tests pass, including metadata/descriptor rejection, partial
+HID write no-retry, single-owner/identity guards and compact changed-state delivery.

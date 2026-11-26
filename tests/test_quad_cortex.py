@@ -28,6 +28,13 @@ class NetworkQC(unittest.IsolatedAsyncioTestCase):
   r,w=await asyncio.open_connection('127.0.0.1',self.port,ssl=self.tls);self.clients.append((r,w));body=dict(protocol=1,token=self.identity.token,channel=channel,device=self.q.device,generation=self.q.generation);body.update(extra);w.write(json.dumps(body).encode()+b'\n');await w.drain();return r,w,json.loads(await r.readline())
  async def test_status_auth_and_no_lease(self):
   _,_,v=await self.open('qcstatus',token='bad');self.assertFalse(v['ok']);_,_,v=await self.open('qcstatus');self.assertTrue(v['ok']);self.assertIsNone(self.b.qc_writer);self.assertIsNone(self.b.lease)
+ async def test_compact_idle_state_is_opt_in_and_changes_are_never_suppressed(self):
+  r,w,v=await self.open(compactState=True)
+  async def read(number):
+   w.write(json.dumps(dict(id=number,action='state',body={})).encode()+b'\n');await w.drain();return json.loads(await r.readline())['result']
+  self.assertIn('rows',await read(1));self.assertEqual(await read(2),{'_unchanged':True})
+  self.q.request=lambda *args:dict(connected=True,rows=[],scene=2)
+  self.assertEqual((await read(3))['scene'],2);self.assertEqual(await read(4),{'_unchanged':True})
  async def test_single_qc_owner_independent_of_stadium(self):
   r,w,v=await self.open();self.assertTrue(v['ok']);_,_,v=await self.open();self.assertFalse(v['ok']);self.assertIsNone(self.b.lease)
   w.write(json.dumps(dict(id=1,action='state',body={})).encode()+b'\n');await w.drain();v=json.loads(await r.readline());self.assertTrue(v['ok']);self.assertEqual(v['id'],1)
@@ -94,3 +101,48 @@ class PhysicalPresenceStatus(unittest.TestCase):
   with patch.dict('sys.modules',{'hid':types.SimpleNamespace(enumerate=lambda vendor,product:[{'interface_number':5,'usage_page':0}])}):
    status=q.status()
   self.assertTrue(status['usbPresent']);self.assertFalse(status['connected']);self.assertEqual(status['message'],'USB detected · editor unavailable')
+
+class LinuxQCDescriptor(unittest.TestCase):
+ def tree(self,root):
+  physical=root/'devices/usb3/3-1';interface=physical/'3-1:1.5';node=interface/'0003:152A:880A.0003';node.mkdir(parents=True)
+  for p,v in [(physical/'idVendor','152a'),(physical/'idProduct','880a'),(interface/'bInterfaceNumber','05'),(interface/'bInterfaceClass','03')]:p.write_text(v)
+  (node/'report_descriptor').write_bytes(bytes.fromhex('05010900a101150026ff008501750895800900818285027508958009009182c0'))
+  link=root/'bus/usb/devices';link.mkdir(parents=True);(link/'3-1:1.5').symlink_to(interface)
+  link=root/'class/hidraw/hidraw1';link.mkdir(parents=True);(link/'device').symlink_to(node)
+  return physical,interface,node
+ def test_both_linux_backends_require_exact_qc_descriptor_and_ancestry(self):
+  from pedalbridge.quad_cortex import linux_editor_interface
+  with tempfile.TemporaryDirectory() as directory:
+   root=Path(directory);physical,interface,node=self.tree(root)
+   for path in [b'/dev/hidraw1',b'3-1:1.5']:
+    d=dict(path=path,interface_number=5);self.assertTrue(linux_editor_interface(d,root));d['interface_number']=4;self.assertFalse(linux_editor_interface(d,root))
+   (physical/'idVendor').write_text('0e41');self.assertFalse(linux_editor_interface(dict(path=b'3-1:1.5',interface_number=5),root));(physical/'idVendor').write_text('152a')
+   (node/'report_descriptor').write_bytes(b'unrelated keyboard');self.assertFalse(linux_editor_interface(dict(path=b'/dev/hidraw1',interface_number=5),root))
+ def test_arbitrary_paths_missing_nodes_and_ambiguous_descriptors_are_rejected(self):
+  from pedalbridge.quad_cortex import linux_editor_interface
+  with tempfile.TemporaryDirectory() as directory:
+   root=Path(directory);physical,interface,node=self.tree(root)
+   for path in [b'/tmp/hidraw1',b'../../3-1:1.5',b'3-1:1.4',b'/dev/hidraw2']:
+    # Only /dev/hidraw names or strict USB topology paths can be used.
+    self.assertFalse(linux_editor_interface(dict(path=path,interface_number=5),root))
+   other=interface/'extra';other.mkdir();(other/'report_descriptor').write_bytes(b'test')
+   self.assertFalse(linux_editor_interface(dict(path=b'3-1:1.5',interface_number=5),root))
+
+ def test_libusb_topology_resolves_only_same_qc_raw_midi_parent(self):
+  from pedalbridge.linux_qc_midi import endpoint
+  with tempfile.TemporaryDirectory() as directory:
+   root=Path(directory);physical,interface,node=self.tree(root)
+   midi=root/'class/sound/midiC2D0';midi.mkdir(parents=True);(midi/'device').symlink_to(physical)
+   self.assertEqual(endpoint(dict(path=b'3-1:1.5',interface_number=5),root),'midiC2D0')
+   (physical/'idProduct').write_text('4841')
+   with self.assertRaises(RuntimeError):endpoint(dict(path=b'3-1:1.5',interface_number=5),root)
+
+class LinuxHIDBoundary(unittest.TestCase):
+ def test_partial_write_is_never_retried_and_invalid_report_cannot_reach_device(self):
+  from pedalbridge.linux_qc_hid import LinuxHID
+  with patch('os.open',return_value=42),patch('os.write',return_value=12) as write,patch('os.close'):
+   h=LinuxHID('/dev/hidraw1')
+   with self.assertRaises(ValueError):h.write(b'invalid')
+   write.assert_not_called()
+   with self.assertRaises(OSError):h.write(bytes([2])+bytes(128))
+   self.assertEqual(write.call_count,1);h.close();h.close()

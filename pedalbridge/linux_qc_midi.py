@@ -11,8 +11,12 @@ def usb_ancestor(node):
 
 def endpoint(hid,sysroot=Path('/sys')):
  raw=Path(os.fsdecode(hid['path'])).name
- if not re.fullmatch(r'hidraw\d+',raw):raise RuntimeError('Unknown QC HID path')
- physical=usb_ancestor((sysroot/'class/hidraw'/raw/'device').resolve())
+ if re.fullmatch(r'hidraw\d+',raw):node=(sysroot/'class/hidraw'/raw/'device').resolve()
+ else:
+  from .quad_cortex import linux_editor_node
+  node=linux_editor_node(hid,sysroot)
+  if not node:raise RuntimeError('Unknown QC HID path')
+ physical=usb_ancestor(node)
  if physical is None:raise RuntimeError('QC USB ancestry unavailable')
  matches=[]
  for midi in (sysroot/'class/sound').glob('midiC*D*'):

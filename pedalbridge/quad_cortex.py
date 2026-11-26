@@ -8,10 +8,41 @@ from pyquadcortex.protocol import session,framing
 READS={'refresh','select','slots','midiSettings','io','tunerState'}
 WRITES={'scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
 BLOCKS={'parameter','bypass','model','remove','move','assign','capture'}
+EDITOR_DESCRIPTOR_SHA256='a740de15de7f1e690f28fce919d4cff7a3275c3d93e9424d4dd126aa59ea86cb'
+
+def linux_editor_node(device,sysroot=Path('/sys')):
+    # Some Linux hidapi builds omit top-level usage metadata. Validate the actual
+    # QC interface ancestry and measured 128-byte input/output HID descriptor.
+    import os,re
+    raw=os.fsdecode(device.get('path',b''));name=Path(raw).name
+    if device.get('interface_number')!=5:return False
+    try:
+        if re.fullmatch(r'/dev/hidraw\d+',raw):
+            node=(sysroot/'class/hidraw'/name/'device').resolve(strict=True)
+            interface=next(p for p in (node,*node.parents) if (p/'bInterfaceNumber').exists())
+        elif re.fullmatch(r'\d+-\d+(?:\.\d+)*:\d+\.5',raw):
+            # hidapi-libusb uses the sysfs USB topology instead of /dev/hidrawN.
+            interface=(sysroot/'bus/usb/devices'/raw).resolve(strict=True)
+            nodes=[p for p in interface.iterdir() if (p/'report_descriptor').is_file()]
+            if len(nodes)!=1:return False
+            node=nodes[0]
+        else:return False
+        descriptor=(node/'report_descriptor').read_bytes()
+        physical=next(p for p in interface.parents if (p/'idVendor').exists())
+        valid=((interface/'bInterfaceNumber').read_text().strip()=='05' and (interface/'bInterfaceClass').read_text().strip()=='03'
+                and (physical/'idVendor').read_text().strip()=='152a' and (physical/'idProduct').read_text().strip()=='880a'
+                and hashlib.sha256(descriptor).hexdigest()==EDITOR_DESCRIPTOR_SHA256)
+        return node if valid else None
+    except (OSError,StopIteration):return False
+
+def linux_editor_interface(device,sysroot=Path('/sys')):
+    return bool(linux_editor_node(device,sysroot))
 
 def candidates():
     import hid
-    return [d for d in hid.enumerate(0x152a,0x880a) if d.get('interface_number') in (-1,5) and d.get('usage_page')==1 and d.get('usage')==0]
+    return [d for d in hid.enumerate(0x152a,0x880a) if d.get('interface_number') in (-1,5) and
+            ((d.get('usage_page')==1 and d.get('usage')==0) or
+             (platform.system()=='Linux' and d.get('usage_page')==0 and d.get('usage')==0 and linux_editor_interface(d)))]
 
 def physical_key(d):
     return hashlib.sha256(bytes(d['path'])+b'\0'+str(d.get('serial_number') or '').encode()).hexdigest()
@@ -29,6 +60,12 @@ class QuadCortex:
             import hid
             fresh=candidates()
             if len(fresh)!=1 or physical_key(fresh[0])!=physical:raise RuntimeError('Quad Cortex USB target changed')
+            if platform.system()=='Linux':
+                from .linux_qc_hid import LinuxHID
+                node=linux_editor_node(fresh[0])
+                paths=list((node/'hidraw').glob('hidraw*')) if node else []
+                if len(paths)!=1:raise RuntimeError('Quad Cortex HID endpoint unavailable')
+                return LinuxHID(Path('/dev')/paths[0].name)
             d=hid.device();d.open_path(selected['path']);return d
         callback=kwargs.get('before_handshake')
         def observed(transport):

@@ -308,7 +308,7 @@ class Bridge:
             self.qc_writer=writer
         try:
             await self.reply(writer,dict(ok=True,**self.quad.status()))
-            previous=0
+            previous=0;last_state=None;compact=request.get('compactState') is True
             while True:
                 data=await asyncio.wait_for(reader.readline(),30)
                 if not data:return
@@ -319,6 +319,11 @@ class Bridge:
                 self.quad.valid(device,generation)
                 try:
                     result=await asyncio.to_thread(self.quad.request,value.get('action'),value.get('body',{}),device,generation)
+                    if compact and isinstance(result,dict) and 'rows' in result:
+                        snapshot=json.dumps({k:v for k,v in result.items() if k!='revision'},sort_keys=True,separators=(',',':'),allow_nan=False)
+                        unchanged=value.get('action')=='state' and snapshot==last_state
+                        last_state=snapshot
+                        if unchanged:result={'_unchanged':True}
                     reply=dict(ok=True,id=value['id'],result=result)
                 except ValueError as error:reply=dict(ok=False,id=value['id'],error=str(error))
                 if len(json.dumps(reply,allow_nan=False).encode())>4*1024*1024:raise ValueError('Quad Cortex reply too large')
