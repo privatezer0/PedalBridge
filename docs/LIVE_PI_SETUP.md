@@ -199,3 +199,35 @@ sequential state read from897ms to707ms (~21%). A subsequent grouped-read client
 optimization is documented in StadiumPad; do not attribute its additional gain to
 this transport hint. Actual preset/model/move action latency is not measured by
 this read-only check. The separate persistent storage/PSU blocker remains.
+
+## Physical Stadium USB qualification — November26,2026
+
+The owner's Stadium was connected to the Pi by USB. USB network and MIDI identity
+binding succeeded; Automatic selected USB and advertised Matrix available. The
+first minute exposed a real resource fault: periodic RtMidiOut inspections left
+native ALSA clients pending garbage collection; client count grew to68 (62RtMidi),
+then ALSA allocation failed and the old route logic fell back to Wi-Fi.
+
+Linux inspection/send now explicitly delete their native MIDI clients in finally
+blocks, including failed sends. The documented method releases the C++ client
+immediately: https://spotlightkid.github.io/python-rtmidi/rtmidi.html#rtmidi.MidiOut.delete
+USB editor selection is now independent of MIDI availability: verified physical
+USB networking remains preferred if MIDI fails, while Matrix is unavailable until
+its matching MIDI endpoint is online. No native command or MIDI send was tested
+against the real pedal; all hardware operations here were read-only.
+
+100 actual consecutive MIDI inspections all reported online, with ALSA clients
+unchanged at6. Twelve samples across60sec then remained USB/Matrix/connected,
+editor connected11/12 (first sample before iPad reconnect), no health failures or
+unexpected disconnect. Extra tests cover cleanup and USB route with failed MIDI.
+
+Periodic private status saves and address discovery now run off the relay event
+loop. Atomic permissions/fsync remain; a synthetic slow-disk test proves it does
+not block other event-loop work.59 Python tests pass. This does not repair the
+underlying SD filesystem or certify reboot persistence.
+
+USB did not by itself eliminate the measured latency. iPad read-only sequential/
+grouped snapshot means were590/628ms initially; an optimized iPad build measured
+674/646ms, and after status-I/O offload762/680ms. Different timing samples do not
+establish an action speedup. Build55 is installed and the actual preset/model/
+drag responsiveness question is pending user feedback. Do not call lag fixed.

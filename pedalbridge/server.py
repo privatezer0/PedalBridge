@@ -56,22 +56,23 @@ class Target:
                 try:usb=await self.midi.inspect() if self.midi else {}
                 except Exception:usb={}
                 verified=None
-                if usb.get('online') is True:
-                    if route=='USB':verified=(host,device)
-                    elif self.usb_host and await asyncio.to_thread(route_interface,self.usb_host) in await asyncio.to_thread(usb_interfaces):
-                        try:verified=(self.usb_host,await stadium.identity(self.usb_host,self.port))
-                        except Exception:self.usb_host=None
-                    if verified is None and time.monotonic()-self.usb_checked>5:
-                        self.usb_checked=time.monotonic()
-                        peers=await verified_usb_peers(self.port)
-                        matching=[p for p in peers if p[1]==device]
-                        if len(matching)==1:verified=matching[0]
+                # Editor transport is verified from the physical USB network,
+                # independently of whether its optional MIDI backend is available.
+                if route=='USB':verified=(host,device)
+                elif self.usb_host and await asyncio.to_thread(route_interface,self.usb_host) in await asyncio.to_thread(usb_interfaces):
+                    try:verified=(self.usb_host,await stadium.identity(self.usb_host,self.port))
+                    except Exception:self.usb_host=None
+                if verified is None and time.monotonic()-self.usb_checked>5:
+                    self.usb_checked=time.monotonic()
+                    peers=await verified_usb_peers(self.port)
+                    matching=[p for p in peers if p[1]==device]
+                    if len(matching)==1:verified=matching[0]
                 interface=await asyncio.to_thread(route_interface,verified[0]) if verified else None
                 physical=await asyncio.to_thread(usb_identity,interface) if interface else None
-                matrix=verified is not None and verified[1]==device and physical is not None and usb.get('device')==physical
+                matrix=usb.get('online') is True and verified is not None and verified[1]==device and physical is not None and usb.get('device')==physical
                 usb_device=usb.get('device') if matrix else None
-                self.usb_host=verified[0] if matrix else None
-                if matrix and self.mode=='automatic':host,route=self.usb_host,'USB'
+                self.usb_host=verified[0] if verified is not None and verified[1]==device and physical is not None else None
+                if self.usb_host and self.mode=='automatic':host,route=self.usb_host,'USB'
                 changed=(host,route,device,matrix,usb_device)!=(self.host,self.route,self.device,self.matrix,self.usb_device)
                 self.usb_device=usb_device
                 self.host,self.route,self.device,self.matrix=host,route,device,matrix;self.error=None;self.health_error=None

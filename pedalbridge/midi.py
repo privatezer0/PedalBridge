@@ -47,7 +47,9 @@ class USBMIDI:
             ports=[(i,n) for i,n in enumerate(midi.get_ports()) if 'helix stadium' in n.lower()]
             if len(ports)==1:return {'online':True,'device':next(iter(devices)),'port':ports[0][0]}
             return {'online':False}
-        finally:midi.close_port()
+        finally:
+            try:midi.close_port()
+            finally:midi.delete()
     def _linux_send(self,device,packets):
         import rtmidi
         match=self._linux_inspect()
@@ -57,4 +59,6 @@ class USBMIDI:
             midi.open_port(match['port'])
             for packet in packets:midi.send_message(packet)
             return {'sent':True}
-        finally:midi.close_port()
+        finally:
+            try:midi.close_port()
+            finally:midi.delete()

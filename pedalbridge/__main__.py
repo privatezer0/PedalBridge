@@ -11,6 +11,11 @@ def state_directory():
     return Path(os.environ.get('XDG_STATE_HOME',Path.home()/'.local/state'))/'pedalbridge'
 
 
+async def persist_status(path,value):
+    # Atomic/fsynced private IPC remains intact; SD I/O must not pause relaying.
+    await asyncio.to_thread(private_write,path,json.dumps(value).encode())
+
+
 async def run(args):
     args.state.mkdir(parents=True,exist_ok=True,mode=0o700)
     lock_file=open(args.state/'server.lock','a+b');os.chmod(args.state/'server.lock',0o600)
@@ -37,21 +42,21 @@ async def run(args):
     try:
         while not stop.is_set():
             if z:
-                current=advertised_addresses()
+                current=await asyncio.to_thread(advertised_addresses)
                 if set(current)!=set(info.addresses_by_version(IPVersion.All)):
                     info.addresses=current
                     try:await asyncio.to_thread(z.update_service,info)
                     except Exception:pass
             if quad.backend.trace_enabled:
                 with quad.backend.event_lock:events={'recent':list(quad.backend.events),'counts':dict(quad.backend.frame_counts),'frames':list(quad.backend.frame_events)}
-                private_write(Path(args.state)/'qc-events-private.json',json.dumps(events).encode())
-            private_write(Path(args.state)/'status.json',json.dumps(dict(target.status(),listening=True,port=port,pairingLink=link,editorConnected=bridge.lease is not None,lastEditorDisconnect=bridge.last_disconnect,editorDisconnectCounts=bridge.disconnect_counts,quadCortex=quad.status(),qcEditorConnected=bridge.qc_writer is not None)).encode())
+                await persist_status(Path(args.state)/'qc-events-private.json',events)
+            await persist_status(Path(args.state)/'status.json',dict(target.status(),listening=True,port=port,pairingLink=link,editorConnected=bridge.lease is not None,lastEditorDisconnect=bridge.last_disconnect,editorDisconnectCounts=bridge.disconnect_counts,quadCortex=quad.status(),qcEditorConnected=bridge.qc_writer is not None))
             try:await asyncio.wait_for(stop.wait(),1)
             except asyncio.TimeoutError:pass
     finally:
         await bridge.stop()
         if z:await asyncio.to_thread(z.close)
-        private_write(Path(args.state)/'status.json',json.dumps({'listening':False,'message':'PedalBridge stopped'}).encode())
+        await persist_status(Path(args.state)/'status.json',{'listening':False,'message':'PedalBridge stopped'})
 
 
 def main():

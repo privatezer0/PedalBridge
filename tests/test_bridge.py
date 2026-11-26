@@ -130,3 +130,37 @@ class NativeReplyAcknowledgments(unittest.TestCase):
         with patch('pedalbridge.server.socket.TCP_QUICKACK',12,create=True):quick_ack(sock)
         with patch('pedalbridge.server.socket.TCP_QUICKACK',None,create=True):quick_ack(sock)
         self.assertEqual(sock.setsockopt.call_count,1)
+
+
+class USBEditorWithoutMIDI(unittest.IsolatedAsyncioTestCase):
+    async def test_physical_usb_editor_remains_preferred_when_midi_fails(self):
+        from pedalbridge.server import Target as RealTarget
+        midi=FakeMIDI();midi.inspect=AsyncMock(side_effect=RuntimeError('ALSA unavailable'))
+        target=RealTarget('example.test',mode='automatic',midi=midi)
+        with patch('pedalbridge.server.resolve_target',return_value=('192.0.2.8','Wi-Fi/LAN')),patch('pedalbridge.server.stadium.identity',new=AsyncMock(return_value=DEVICE)),patch('pedalbridge.server.verified_usb_peers',new=AsyncMock(return_value=[('fe80::1%usb0',DEVICE)])),patch('pedalbridge.server.route_interface',return_value='usb0'),patch('pedalbridge.server.usb_interfaces',return_value={'usb0'}),patch('pedalbridge.server.usb_identity',return_value=DEVICE):
+            await target.refresh();generation=target.generation
+            await target.refresh()
+        self.assertEqual(target.route,'USB');self.assertEqual(target.host,'fe80::1%usb0')
+        self.assertEqual(target.generation,generation);self.assertFalse(target.matrix)
+
+class LinuxMIDIResources(unittest.TestCase):
+    def test_inspection_deletes_native_client_promptly(self):
+        import types
+        from unittest.mock import Mock
+        from pedalbridge.midi import USBMIDI
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);product=root/'product';product.write_text('Helix Stadium')
+            (root/'serial').write_text('synthetic-usb-id')
+            midi=Mock();midi.get_ports.return_value=['Helix Stadium MIDI']
+            module=types.SimpleNamespace(MidiOut=Mock(return_value=midi))
+            with patch('pedalbridge.midi.Path.glob',return_value=[product]),patch.dict('sys.modules',{'rtmidi':module}):
+                self.assertTrue(USBMIDI._linux_inspect()['online'])
+            midi.close_port.assert_called_once();midi.delete.assert_called_once()
+    def test_send_failure_still_deletes_native_client(self):
+        import types
+        from unittest.mock import Mock
+        from pedalbridge.midi import USBMIDI
+        midi=Mock();midi.send_message.side_effect=RuntimeError('synthetic send failure')
+        with patch.object(USBMIDI,'_linux_inspect',return_value={'online':True,'device':DEVICE,'port':0}),patch.dict('sys.modules',{'rtmidi':types.SimpleNamespace(MidiOut=Mock(return_value=midi))}):
+            with self.assertRaises(RuntimeError):USBMIDI()._linux_send(DEVICE,[[0xB0,11,100]])
+        midi.close_port.assert_called_once();midi.delete.assert_called_once()
