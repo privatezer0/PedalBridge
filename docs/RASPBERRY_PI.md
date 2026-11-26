@@ -229,3 +229,16 @@ pstore/crash evidence were found. Both read handle and card were cleanly closed/
 ejected without writes. Exact startup failure remains unknown pending a live
 console; do not infer it from fan behavior or claim the app alone explains an
 absent AP. A working NetworkManager hotspot is independent of the relay app.
+
+Direct Ethernet diagnostic (owner-authorized): the new physical link appeared
+on Mac USB Ethernet en14, not built-in en0. Temporary native bootpd was limited
+to en14 with a172.31.254.10–20 pool; UDP67 binding verified, no gateway/DNS
+sharing or global Internet Sharing enabled. Link negotiated1Gb/s full-duplex.
+After a link reset and owner Pi power-cycle with DHCP running, several minutes
+of capture and NIC counters showed zero received Pi packets/no DHCP request,
+ARP or IPv6 announcement. No Pi address/SSH session was obtained. This broadens
+the failure beyond the relay/hotspot but does not identify a boot/power cause.
+Stopped DHCP/capture, removed temporary alias, verified Ethernet remains DHCP
+and original Mac default gateway/interface stayed unchanged. Raw captures and
+root-helper logs remain private/ignored. No card/pedal/firmware/audio changes.
+Official supply and live HDMI console are the next physical diagnostic evidence.
