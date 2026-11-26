@@ -199,3 +199,13 @@ The owner-authorized corrective0.3.1 copy to the128GB card passed native macOS
 original909files/6.78GB remain backed up and previously compared equal on Alian.
 This verifies the image copy, not actual Pi Wi-Fi/USB operation or full card
 capacity. The next step is a real Pi hotspot boot check without Ethernet/HDMI.
+
+Actual031card inspection after a second missing-hotspot attempt: root stayed
+within the8GiB image, ext4state1/errorcount0, mountcount advanced7to8, and
+a32-character machine ID persisted. Linux therefore did start. The custom
+provisioned marker and FAT boot-status report were absent; saved Wi-Fi remained
+enabled and AP profile matched the private sheet. No saved journal files were
+found. These facts establish incomplete startup, not its cause or live radio
+state. Shipped brcmfmac/cfg80211 modules are ARM64 with matching Pi kernel
+vermagic; VFAT is built in. No speculative rewrite followed. Owner has an
+official supply and HDMI cable arriving for physical console diagnosis.
