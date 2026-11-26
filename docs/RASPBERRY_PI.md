@@ -56,7 +56,8 @@ when the Pi joins home Wi-Fi. Local tablet/pedal editing works without Internet.
 The single onboard Wi-Fi radio uses either AP or client mode; joining home Wi-Fi
 replaces the hotspot. Before leaving home for standalone use, select **Enable
 portable hotspot** in the dashboard, then reconnect the tablet to that hotspot.
-Automatic failed-client recovery is not hardware-qualified. US regulatory region is
+The current image does not automatically restore the hotspot after a failed
+home-Wi-Fi join. US regulatory region is
 configured for this owner's unit. No Mac network settings are changed.
 
 The editable source checkout is separate from the root-owned installed relay under
