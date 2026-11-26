@@ -95,3 +95,22 @@ class OptionalUSBHealth(unittest.IsolatedAsyncioTestCase):
         from pedalbridge.midi import USBMIDI
         with patch('pedalbridge.midi.Path.glob',return_value=[]),patch.dict('sys.modules',{'rtmidi':None}):
             self.assertEqual(USBMIDI._linux_inspect(),{'online':False})
+
+
+class ActiveWifiHealth(unittest.IsolatedAsyncioTestCase):
+    async def test_active_wifi_uses_existing_streams_not_intrusive_identity_poll(self):
+        target=Target(2001);target.matrix=False;target.midi.online=False;target.refresh=AsyncMock()
+        bridge=Bridge(None,target);bridge.lease='synthetic-owner'
+        await bridge.refresh_target();target.refresh.assert_not_awaited()
+        target.midi.inspect=AsyncMock(side_effect=RuntimeError('ALSA unavailable'))
+        await bridge.refresh_target();target.refresh.assert_not_awaited()
+        bridge.lease=None;await bridge.refresh_target();target.refresh.assert_awaited_once()
+    async def test_usb_arrival_still_rechecks_route_and_identity(self):
+        target=Target(2001);target.matrix=False;target.refresh=AsyncMock()
+        bridge=Bridge(None,target);bridge.lease='synthetic-owner'
+        await bridge.refresh_target();target.refresh.assert_awaited_once()
+    async def test_disconnect_reason_is_retained_without_payloads(self):
+        target=Target(2001);bridge=Bridge(None,target);bridge.lease='synthetic-owner'
+        await bridge.invalidate(reason='commands-pedal-closed')
+        self.assertEqual(bridge.last_disconnect,'commands-pedal-closed')
+        self.assertEqual(bridge.disconnect_counts,{'commands-pedal-closed':1})

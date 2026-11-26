@@ -35,7 +35,7 @@ def matrix_packets(command,properties):
 
 class Target:
     def __init__(self,host,port=2001,mode='automatic',midi=None):
-        self.configured_host=host;self.port=port;self.mode=mode;self.midi=midi;self.host=None;self.route=None;self.device=None;self.generation=secrets.token_hex(16);self.matrix=False;self.error='Finding Stadium';self.lock=asyncio.Lock();self.usb_host=None;self.usb_device=None;self.usb_checked=0;self.health_error=None
+        self.configured_host=host;self.port=port;self.mode=mode;self.midi=midi;self.host=None;self.route=None;self.device=None;self.generation=secrets.token_hex(16);self.matrix=False;self.error='Finding Stadium';self.lock=asyncio.Lock();self.usb_host=None;self.usb_device=None;self.usb_checked=0;self.health_error=None;self.health_failures=0;self.last_health_failure=None
     async def refresh(self):
         if not self.configured_host:
             self.host=None;self.matrix=False;self.error='Stadium not configured. Quad Cortex remains available.';return
@@ -69,16 +69,16 @@ class Target:
                 self.host,self.route,self.device,self.matrix=host,route,device,matrix;self.error=None;self.health_error=None
                 if changed:self.generation=secrets.token_hex(16)
             except Exception as error:
-                self.health_error=type(error).__name__
+                self.health_error=type(error).__name__;self.health_failures+=1;self.last_health_failure=self.health_error
                 if self.host or self.matrix:self.generation=secrets.token_hex(16)
                 self.host=None;self.matrix=False;self.error='Stadium is unavailable. Check Remote Access and its USB/Wi-Fi connection.'
     def status(self):
-        return {'protocol':1,'version':__version__,'connected':self.host is not None,'device':self.device,'generation':self.generation,'upstream':self.route,'matrix':self.matrix,'message':self.error or ('Stadium connected · '+self.route),'healthError':self.health_error}
+        return {'protocol':1,'version':__version__,'connected':self.host is not None,'device':self.device,'generation':self.generation,'upstream':self.route,'matrix':self.matrix,'message':self.error or ('Stadium connected · '+self.route),'healthError':self.health_error,'healthFailures':self.health_failures,'lastHealthFailure':self.last_health_failure}
 
 
 class Bridge:
     def __init__(self,identity,target,quad=None):
-        self.identity=identity;self.target=target;self.quad=quad;self.qc_writer=None;self.lease=None;self.channels={};self.writers=set();self.lock=asyncio.Lock();self.midi_lock=asyncio.Lock();self.server=None;self.monitor=None;self.count=0;self.last_activity=time.monotonic()
+        self.identity=identity;self.target=target;self.quad=quad;self.qc_writer=None;self.lease=None;self.channels={};self.writers=set();self.lock=asyncio.Lock();self.midi_lock=asyncio.Lock();self.server=None;self.monitor=None;self.count=0;self.last_activity=time.monotonic();self.last_disconnect=None;self.disconnect_counts={}
     async def start(self,host='0.0.0.0',port=8765):
         await self.target.refresh()
         self.server=await asyncio.start_server(self.handle,host,port,ssl=self.identity.tls,ssl_handshake_timeout=5,limit=65536)
@@ -93,16 +93,30 @@ class Bridge:
             try:await self.monitor
             except asyncio.CancelledError:pass
         if getattr(self.target,'midi',None) and hasattr(self.target.midi,'close'):await self.target.midi.close()
-    async def invalidate(self,owner=None):
+    async def invalidate(self,owner=None,reason='closed'):
         async with self.lock:
             if owner is not None and owner not in self.writers:return
+            if self.lease:
+                self.last_disconnect=reason
+                self.disconnect_counts[reason]=self.disconnect_counts.get(reason,0)+1
             for writer in list(self.writers):writer.close()
             self.writers.clear();self.channels={};self.lease=None
+    async def refresh_target(self):
+        # A live Wi-Fi editor already owns two connected TCP streams. Opening a
+        # fresh native identity client every second competes with its requests
+        # and can turn an unrelated probe timeout into a forced disconnect.
+        # Still detect newly attached USB for automatic route/Matrix changes.
+        if self.lease and self.target.host and not self.target.matrix and getattr(self.target,'mode',None)!='usb':
+            try:usb=await self.target.midi.inspect() if self.target.midi else {}
+            except Exception:usb={}
+            if not usb.get('online'):return
+        await self.target.refresh()
     async def watch(self):
         try:
             while True:
-                generation=self.target.generation;await self.target.refresh()
-                if self.target.generation!=generation or (self.lease and time.monotonic()-self.last_activity>30):await self.invalidate()
+                generation=self.target.generation;await self.refresh_target()
+                if self.target.generation!=generation:await self.invalidate(reason='target-changed')
+                elif self.lease and time.monotonic()-self.last_activity>30:await self.invalidate(reason='editor-idle')
                 await asyncio.sleep(1)
         except asyncio.CancelledError:pass
     async def line(self,reader):
@@ -119,7 +133,7 @@ class Bridge:
             if not data:return
             self.last_activity=time.monotonic();writer.write(data);await asyncio.wait_for(writer.drain(),10)
     async def handle(self,reader,writer):
-        self.count+=1;channel=None;lease=None;upstream=None;registered=False
+        self.count+=1;channel=None;lease=None;upstream=None;registered=False;disconnect_reason='stream-ended'
         try:
             if self.count>12:raise ValueError('Too many bridge connections')
             sock=writer.get_extra_info('socket')
@@ -156,7 +170,11 @@ class Bridge:
             await self.reply(writer,dict(ok=True,**self.target.status()))
             tasks=[asyncio.create_task(self.pipe(reader,upstream)),asyncio.create_task(self.pipe(upstream_reader,writer))]
             try:
-                await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
+                done,_=await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
+                failed=next((task.exception() for task in done if not task.cancelled() and task.exception() is not None),None)
+                if failed is not None:disconnect_reason=channel+'-transport-error'
+                elif tasks[0] in done:disconnect_reason=channel+'-tablet-closed'
+                else:disconnect_reason=channel+'-pedal-closed'
             finally:
                 for task in tasks:task.cancel()
                 await asyncio.gather(*tasks,return_exceptions=True)
@@ -171,7 +189,7 @@ class Bridge:
             if registered:
                 # Either stream ending invalidates the whole editor lease. Stale
                 # command sockets can never survive a subscriber/target change.
-                await self.invalidate(owner=writer)
+                await self.invalidate(owner=writer,reason=disconnect_reason)
             writer.close()
             try:await writer.wait_closed()
             except Exception:pass

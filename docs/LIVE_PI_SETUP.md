@@ -159,3 +159,25 @@ using `/run` files. A fresh browser without cookies/password verified dashboard,
 helper status and real user PTY after this recovery. Runtime restoration lasts
 until reboot only: durable repair still awaits stable power/offline filesystem
 repair. No broad firewall flush, account password change or pedal write occurred.
+
+## Wi-Fi latency and disconnect diagnostics — November 26, 2026
+
+The saved home Wi-Fi profile now disables client power saving (`powersave=2`).
+The live Pi had power saving on and a strong signal; baseline identity reads were
+208/191/205/1225ms. After disabling it, eight reads were171–316ms with no failures.
+These are small read probes, not preset-switch measurements; safe preset changes
+still include backup, identity and readback operations, which are retained.
+
+While a verified Wi-Fi editor lease owns live TCP streams, the helper no longer
+opens a competing native identity client every second. It still checks optional
+USB arrival and performs full identity/route checks before switching to USB.
+Lost streams revoke the lease, idle leases stay bounded, and no writes replay.
+When no lease is active, normal identity discovery/health probing continues.
+
+Private status now records only sanitized disconnect categories/counters and
+health-failure counts, without tokens, frames or preset content. This distinguishes
+pedal stream closure, tablet closure, idle expiration and target changes.52 Python
+tests pass. Ten live samples across50sec kept Stadium connected; the editor was
+connected in9/10 (initial sample preceded app connection), with zero health failures
+and no recorded disconnect. This does not prove the reported3sec preset delay is
+fully eliminated or fix the separate filesystem/power blocker.

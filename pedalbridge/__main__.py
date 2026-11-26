@@ -45,7 +45,7 @@ async def run(args):
             if quad.backend.trace_enabled:
                 with quad.backend.event_lock:events={'recent':list(quad.backend.events),'counts':dict(quad.backend.frame_counts),'frames':list(quad.backend.frame_events)}
                 private_write(Path(args.state)/'qc-events-private.json',json.dumps(events).encode())
-            private_write(Path(args.state)/'status.json',json.dumps(dict(target.status(),listening=True,port=port,pairingLink=link,editorConnected=bridge.lease is not None,quadCortex=quad.status(),qcEditorConnected=bridge.qc_writer is not None)).encode())
+            private_write(Path(args.state)/'status.json',json.dumps(dict(target.status(),listening=True,port=port,pairingLink=link,editorConnected=bridge.lease is not None,lastEditorDisconnect=bridge.last_disconnect,editorDisconnectCounts=bridge.disconnect_counts,quadCortex=quad.status(),qcEditorConnected=bridge.qc_writer is not None)).encode())
             try:await asyncio.wait_for(stop.wait(),1)
             except asyncio.TimeoutError:pass
     finally:
