@@ -71,6 +71,21 @@ class NetworkTests(unittest.IsolatedAsyncioTestCase):
         with patch('pedalbridge.server.stadium.midi_settings',new=AsyncMock(return_value=PROPERTIES)):
             _,_,reply=await self.request('matrix',command=command);self.assertTrue(reply['ok']);self.assertEqual(self.target.midi.sent[0][1],[[0xb4,80,127],[0xb4,80,0]])
             command['channel']=1;_,_,reply=await self.request('matrix',command=command);self.assertFalse(reply['ok']);self.assertEqual(len(self.target.midi.sent),1)
+    async def test_hybrid_matrix_lease_needs_no_native_editor_stream(self):
+        r,w,reply=await self.request('matrix-session');self.assertTrue(reply['ok'])
+        self.assertEqual(set(self.bridge.channels),{'matrix-session'})
+        _,_,reply=await self.request('commands');self.assertFalse(reply['ok'])
+        command={'kind':'strip','output':3,'source':5,'field':'pan_','value':64,'channel':5}
+        with patch('pedalbridge.server.stadium.midi_settings',new=AsyncMock(return_value=PROPERTIES)):
+            _,_,reply=await self.request('matrix',command=command);self.assertTrue(reply['ok'])
+        self.assertEqual(len(self.target.midi.sent),1)
+        _,_,reply=await self.request('matrix-session',session='other-session-12345');self.assertFalse(reply['ok'])
+        self.target.midi.online=False
+        _,_,reply=await self.request('matrix',command=command);self.assertFalse(reply['ok']);self.assertEqual(len(self.target.midi.sent),1)
+        w.close();await w.wait_closed();await asyncio.sleep(.03);self.assertIsNone(self.bridge.lease)
+    async def test_hybrid_matrix_lease_refuses_wifi_only_target(self):
+        self.target.matrix=False
+        _,_,reply=await self.request('matrix-session');self.assertFalse(reply['ok']);self.assertIsNone(self.bridge.lease)
     async def test_generation_change_closes_session(self):
         r,w,_=await self.request('updates');await self.request('commands');self.target.generation='new';await self.bridge.invalidate()
         self.assertEqual(await asyncio.wait_for(r.read(),2),b'')

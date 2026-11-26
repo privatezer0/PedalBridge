@@ -1,3 +1,23 @@
+## Hybrid and Full PedalBridge — 0.4.1
+
+Full PedalBridge retains the existing single editor lease with commands/updates.
+Hybrid uses direct Stadium Wi-Fi for those streams after matching the native device
+hash to the chosen helper. The `matrix-session` channel reserves the same exclusive
+helper lease without opening another native editor connection. Its fixed zero-byte
+heartbeat keeps it alive; EOF, a target-generation change or helper restart revokes
+it. Only bounded typed `matrix` requests are permitted, with fresh physical USB,
+MIDI channel, device/generation and lease checks before sending. Native streams
+cannot be attached to a Matrix-only lease. Closing either route never replays edits.
+
+Pi's BLE listener explicitly requests BT_SECURITY_LOW to match the Mac peripheral's
+`withEncryption:false`. `pi/configure-bluetooth.py` sets BlueZ
+`ReverseServiceDiscovery=false`: this appliance is the GATT peripheral, not a client
+of the tablet's protected services. WirePlumber's `monitor.bluez-midi` is disabled
+on this dedicated Pi; USB ALSA/MIDI remains available. See the upstream
+[BlueZ 5.82 configuration](https://github.com/bluez/bluez/blob/5.82/src/main.conf)
+and [L2CAP socket options](https://github.com/bluez/bluez/blob/5.82/doc/l2cap.rst).
+These changes are Pi-only and do not change the studio Mac's audio configuration.
+
 # Architecture and handoff
 
 Current private appliance: tablet → BLE → Mac/Pi PedalBridge → Stadium USB or Wi-Fi.

@@ -60,3 +60,19 @@ class BluetoothCompression(unittest.TestCase):
         data=encode_frame(2,7,b'hello'*1000)[9:]
         for payload in (b'\0\x01\0\0x',data[:-1],data+b'x'):
             with self.assertRaises((ValueError,__import__('zlib').error)):unpack_payload(4,payload)
+
+class BluetoothApplianceConfiguration(unittest.TestCase):
+    def test_reverse_discovery_disabled_without_losing_existing_adapter_settings(self):
+        import importlib.util,tempfile
+        from pathlib import Path
+        spec=importlib.util.spec_from_file_location('configure_bluetooth',Path(__file__).parents[1]/'pi/configure-bluetooth.py')
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'main.conf'
+            path.write_text('[General]\nName=Existing helper\nReverseServiceDiscovery=true\n[Policy]\nAutoEnable=true\n')
+            module.configure(path);module.configure(path)
+            import configparser
+            config=configparser.ConfigParser();config.read(path)
+            self.assertFalse(config.getboolean('General','ReverseServiceDiscovery'))
+            self.assertEqual(config['General']['Name'],'Existing helper')
+            self.assertTrue(config.getboolean('Policy','AutoEnable'))

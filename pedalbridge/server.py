@@ -234,12 +234,13 @@ class Bridge:
                     state=json.loads(output)
                 await self.reply(writer,{'ok':True,'enabled':state['enabled']});return
 
-            if channel not in ('updates','commands','matrix') or not isinstance(lease,str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}',lease):raise ValueError('Invalid bridge channel')
+            if channel not in ('updates','commands','matrix','matrix-session') or not isinstance(lease,str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}',lease):raise ValueError('Invalid bridge channel')
             generation=self.target.generation
             if not self.target.host or request.get('device')!=self.target.device or request.get('generation')!=generation:raise ValueError('Stadium connection changed; reconnect before editing')
             if channel=='matrix':
                 async with self.midi_lock:
-                    if self.lease!=lease or not self.channels.get('commands') or not self.channels.get('updates') or not self.target.matrix:raise ValueError('USB Matrix is unavailable for this editor session')
+                    editor=bool(self.channels.get('commands') and self.channels.get('updates'))
+                    if self.lease!=lease or not (editor or self.channels.get('matrix-session')) or not self.target.matrix:raise ValueError('USB Matrix is unavailable for this editor session')
                     usb=await self.target.midi.inspect()
                     if not usb.get('online') or usb.get('device')!=self.target.usb_device:raise ValueError('Matching USB Stadium disconnected')
                     properties=await stadium.midi_settings(self.target.host,self.target.port)
@@ -249,8 +250,22 @@ class Bridge:
                     if not result.get('sent'):raise ValueError('USB MIDI send was not accepted; nothing was retried')
                     await self.reply(writer,{'ok':True});return
             async with self.lock:
+                if channel in ('updates','commands') and self.channels.get('matrix-session'):raise ValueError('Close the Hybrid Matrix session before opening full editor streams')
+                if channel=='matrix-session' and (not self.target.matrix or self.channels):raise ValueError('A matching USB Stadium and an unused Matrix session are required')
                 if self.lease not in (None,lease) or channel in self.channels:raise ValueError('Another tablet owns this Stadium; disconnect it first')
                 self.last_activity=time.monotonic();self.lease=lease;self.channels[channel]=writer;self.writers.add(writer);registered=True
+            if channel=='matrix-session':
+                # Hybrid reserves only typed USB Matrix control. Native editing
+                # travels directly over Wi-Fi; never open a second editor stream.
+                await self.reply(writer,dict(ok=True,**self.target.status()))
+                while generation==self.target.generation:
+                    try:
+                        data=await asyncio.wait_for(reader.read(1),5)
+                        if not data:return
+                        raise ValueError('Unexpected Matrix session data')
+                    except asyncio.TimeoutError:
+                        self.last_activity=time.monotonic();writer.write(b'\0');await writer.drain()
+                return
             upstream_reader,upstream=await asyncio.wait_for(asyncio.open_connection(self.target.host,self.target.port+(channel=='commands')),5)
             native_socket=upstream.get_extra_info('socket')
             native_socket.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)

@@ -1,3 +1,32 @@
+# PedalBridge0.4.1(6) / owner appliance — November26,2026
+
+-89 Python tests pass. Added Matrix-only Hybrid lease ownership, refusal of native
+  editor channels on that lease, matching USB MIDI/channel enforcement, USB absence
+  refusal, preservation/idempotence of BlueZ settings, and physical QC USB presence
+  distinguished from a working editor connection.
+- Actual iPad/Pi BLE/USB state + typed helper settings and Pi worker restart/fresh
+  auto-reconnect pass. Actual iPad/Mac BLE/native Wi-Fi state passes. Hybrid direct
+  Stadium Wi-Fi plus exclusive Pi USB Matrix lease and simulated direct-Wi-Fi absence
+  fallback pass. A further actual Hybrid restart retained the direct editor
+  connection and automatically restored the Matrix lease. No saved tone or mixer
+  value writes in these transport checks.
+- Native on-iPad UI checks pass for Full↔Hybrid, saved-mode launch without selector,
+  and immediate switch presentation with delayed rejection rollback in a synthetic
+  harness. Android signed1.3.1(11) emulator install/launch passes; physical Android
+  Bluetooth/discovery/Matrix acceptance remains pending.
+- Pi is booted on official supply; throttled=0x0. Bridge/Bluetooth/USB/home Wi-Fi
+  auto-started, optional web socket remains disabled. Prior SD ext4 block bitmap
+  checksum damage persists; no mounted fsck, card rewrite or Codex repair attempted.
+- BlueZ reverse GATT discovery was requesting protected iPad services and escalating
+  to system pairing. Set ReverseServiceDiscovery=false on the dedicated peripheral;
+  disable WirePlumber Bluetooth MIDI monitor and use explicit BT_SECURITY_LOW. A
+  filtered fresh-connection trace showed no SMP pairing request; successive on-iPad
+  mode/relaunch tests had no pairing-dialog interruption. USB MIDI remains available.
+- UI files/protocol state remain separate, typed edits/backups/readback preserved;
+  no uncertain write replay. QCPad Bluetooth/Linux HID filter qualification remains
+  deferred, with USB-present/editor-unavailable status rather than misleading cable
+  absence. No TestFlight upload. Installed source hashes compared on actual Pi.
+
 # QCPad 0.3.1 (13) / PedalBridge 0.2.1 (4) — 2026-11-24
 
 Local Network permission is resolved; the physical iPad Pro connects to the real

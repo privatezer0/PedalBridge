@@ -51,3 +51,13 @@ boot and optional for troubleshooting; preserve SSH and isolated Mac DHCP. No si
 LAN fallback for a Bluetooth helper session, no uncertain-write replay. Bluetooth
 radio performance must be measured on actual hardware; do not claim lower latency
 or Android/Mac qualification from successful iPad/Pi reads.
+
+
+Current owner direction (2026-11-26) adds explicit Hybrid and Full PedalBridge modes.
+Hybrid permits direct tablet/Stadium Wi-Fi only after native identity matches the
+selected helper; Matrix uses an exclusive USB-verified `matrix-session` lease.
+When direct Wi-Fi is unavailable, reconnect read-only into Full PedalBridge; never
+resend uncertain edits. Full mode is forceable even with good Wi-Fi. Remember helper
+and mode; no settings popup on normal launch. QCPad Bluetooth remains deferred.
+The Pi has now booted on its official PSU (throttled=0x0); existing SD bitmap checksum
+damage persists. Do not run mounted fsck or reflash it. Isolated Mac DHCP stays up.

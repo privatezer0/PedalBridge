@@ -3,8 +3,7 @@
 ![PedalBridge](assets/brand/pedalbridge-logo.svg)
 
 Keep your tablet wireless while your pedal stays connected to a Mac or Raspberry Pi.
-PedalBridge is a local, paired helper for **StadiumPad and QCPad**. Version0.2.1(4)
-adds a USB Quad Cortex editor adapter alongside the existing Stadium transport.
+PedalBridge is a local helper for **StadiumPad and QCPad**. Current Mac/Pi appliance version: **0.4.1**.
 
 ## Owner Bluetooth appliance — 0.4 development
 
@@ -30,14 +29,24 @@ reduce large state transfers while small controls remain plain. Native preset
 bytes, transaction/readback and no-replay guards are unchanged. Bluetooth also uses
 2.4 GHz: it is not a guarantee against interference or faster than good Wi-Fi.
 
-Development evidence: real iPad → Pi BLE → Stadium USB loads live state; measured
-batched full-state read improved from about 2.01 s to 0.93 s after transport
-compression. This is a state-read measurement, not a complete edit-action benchmark.
-Mac helper and Android signed builds compile; final switching/restart checks are in
-progress. No presets/mixer values were changed for these transport checks. Physical
-Android Bluetooth qualification and Pi reboot persistence are not yet established.
-The existing Pi filesystem/power issue remains separate; no card rewrite or mounted
-filesystem repair is part of this update.
+StadiumPad offers **Full PedalBridge** (all native editor traffic through the helper)
+and **Hybrid** (direct Stadium Wi-Fi editing; Bluetooth-to-helper USB Matrix only).
+Hybrid falls back to Full PedalBridge when direct Wi-Fi cannot reach the same pedal.
+Full PedalBridge never silently uses direct Wi-Fi. Both modes remember the helper.
+
+Actual iPad/Pi USB and iPad/Mac Wi-Fi read-only Bluetooth checks pass, including
+Pi worker restart/reconnect. Hybrid direct Wi-Fi plus a Pi USB Matrix lease and
+simulated direct-Wi-Fi-unavailable fallback pass. Matrix lease acceptance is not
+a claim that every mixer write was retested. No saved tones or mixer values were
+changed in these transport checks. Physical Android Bluetooth testing remains
+pending; emulator/build checks do not qualify a tablet radio.
+
+On the dedicated Pi, disable BlueZ reverse GATT discovery and automatic WirePlumber
+Bluetooth MIDI; otherwise protected iPad services trigger repeated system pairing
+requests unrelated to the helper's control service. See docs/ARCHITECTURE.md.
+The official power supply now boots the helper/USB/Bluetooth/home Wi-Fi normally,
+with no recorded undervoltage on that boot. Existing SD filesystem checksum damage
+remains unresolved; this update does not reflash or repair mounted filesystems.
 
 ## Quad Cortex — 0.2.1 (4)
 

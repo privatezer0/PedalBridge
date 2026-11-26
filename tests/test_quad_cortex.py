@@ -87,3 +87,10 @@ class MovePreservation(unittest.TestCase):
   b.observe_frame(types.SimpleNamespace(message_type=2,payload=b'synthetic encrypted',encrypted=True))
   self.assertNotIn('payload',b.frame_events[0]);self.assertEqual(b.frame_counts[2],1)
 if __name__=='__main__':unittest.main()
+
+class PhysicalPresenceStatus(unittest.TestCase):
+ def test_usb_presence_does_not_claim_an_editor_connection(self):
+  q=QuadCortex.__new__(QuadCortex);q.lock=threading.RLock();q.backend=types.SimpleNamespace(snapshot={'connected':False});q.device=None;q.generation='generation';q.blocked=False
+  with patch.dict('sys.modules',{'hid':types.SimpleNamespace(enumerate=lambda vendor,product:[{'interface_number':5,'usage_page':0}])}):
+   status=q.status()
+  self.assertTrue(status['usbPresent']);self.assertFalse(status['connected']);self.assertEqual(status['message'],'USB detected · editor unavailable')

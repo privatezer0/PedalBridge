@@ -41,7 +41,7 @@ private final class BluetoothGate:@unchecked Sendable {
     }
     func peripheralManager(_ peripheral:CBPeripheralManager,didAdd service:CBService,error:Error?) {
         guard error==nil,let config=configuration else{message="Bluetooth discovery unavailable";return}
-        peripheral.startAdvertising([CBAdvertisementDataServiceUUIDsKey:[BluetoothEditorHub.service],CBAdvertisementDataLocalNameKey:"Mac PedalBridge "+String(config.1.prefix(4))]);message="Bluetooth ready — choose this Mac in your tablet app"
+        peripheral.startAdvertising([CBAdvertisementDataServiceUUIDsKey:[BluetoothEditorHub.service],CBAdvertisementDataLocalNameKey:"Mac "+String(config.1.prefix(4))]);message="Bluetooth ready — choose this Mac in your tablet app"
     }
     func peripheralManager(_ peripheral:CBPeripheralManager,didReceiveRead request:CBATTRequest) {
         guard request.characteristic.uuid==info?.uuid,let config=configuration,let psm,

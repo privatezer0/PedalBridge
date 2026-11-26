@@ -14,6 +14,9 @@ def listen(psm=0x81):
     if not 0x80<=psm<=0xff:raise ValueError('Invalid dynamic LE PSM')
     sock=socket.socket(socket.AF_BLUETOOTH,socket.SOCK_SEQPACKET,socket.BTPROTO_L2CAP)
     try:
+        # Match CoreBluetooth withEncryption:false. Linux defaults may request
+        # encryption/bonding even though this owner-only service needs neither.
+        sock.setsockopt(274,4,bytes((1,0))) # SOL_BLUETOOTH, BT_SECURITY_LOW
         # Python's portable Bluetooth address tuple omits LE address type.
         address=struct.pack('<HH6sHBx',socket.AF_BLUETOOTH,psm,b'\0'*6,0,1)
         libc=ctypes.CDLL(None,use_errno=True)
@@ -153,7 +156,7 @@ class BluetoothServer:
             @dbus_property(access=PropertyAccess.READ)
             def ServiceUUIDs(self)->'as':return [SERVICE]
             @dbus_property(access=PropertyAccess.READ)
-            def LocalName(self)->'s':return 'Pi PedalBridge '+self_pin[:4]
+            def LocalName(self)->'s':return 'Pi '+self_pin[:4]
             @method()
             def Release(self):pass
         self_pin=self.identity.pin

@@ -33,6 +33,13 @@ python3 -m venv /opt/pedalbridge/venv
 /opt/pedalbridge/venv/bin/pip install --disable-pip-version-check --no-index "$socks"
 /opt/pedalbridge/venv/bin/pip install --disable-pip-version-check "${pip_options[@]}" -r /opt/pedalbridge/source/requirements.txt
 source=/opt/pedalbridge/source
+python3 "$source/pi/configure-bluetooth.py"
+# This dedicated Pi uses PedalBridge BLE data, not automatic Bluetooth MIDI.
+# WirePlumber's MIDI client otherwise requests authenticated pairing with iPads.
+if [ -d /usr/share/wireplumber ]; then
+    install -d /etc/wireplumber/wireplumber.conf.d
+    install -m 644 "$source/pi/80-pedalbridge-no-ble-midi.conf" /etc/wireplumber/wireplumber.conf.d/80-pedalbridge-no-ble-midi.conf
+fi
 python3 "$source/pi/live_config.py" --provision "$provision" --admin "$admin"
 chown root:pedalbridge /etc/pedalbridge /etc/pedalbridge/config.json
 chmod 750 /etc/pedalbridge
