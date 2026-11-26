@@ -2,7 +2,7 @@
 Description=Initialize this PedalBridge appliance
 After=NetworkManager.service
 Wants=NetworkManager.service
-Before=pedalbridge.service ssh.service cockpit.socket
+Before=pedalbridge.service ssh.service
 ConditionPathExists=!/var/lib/pedalbridge-provisioned
 
 [Service]

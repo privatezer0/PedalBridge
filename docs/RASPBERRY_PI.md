@@ -176,3 +176,9 @@ writes, Wi-Fi state preservation, client success/failure/timeout behavior and
 boot-report mount/credential guards. These tests do not certify radio operation
 on physical Pi hardware. Requalify the new image on the Pi; never treat an8GiB
 copy verification as a full-card capacity test.
+
+Cold-boot validation also exposed an ordering cycle: firstboot depended on
+NetworkManager/basic.target while ordering itself before cockpit.socket, which
+precedes sockets.target/basic.target. Removed the cockpit.socket ordering edge;
+SSH/relay still start after initialization. Validate actual socket activation on
+a fresh boot, rather than only rechecking after the firstboot marker exists.
