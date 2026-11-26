@@ -39,7 +39,7 @@ class NetworkQC(unittest.IsolatedAsyncioTestCase):
   _,_,v=await self.open();self.assertTrue(v['ok'])
  async def test_no_stadium_configuration_does_not_probe_localhost(self):
   target=Target(None)
-  with patch('pedalbridge.server.resolve_target',side_effect=AssertionError('No implicit target')):await target.refresh()
+  with patch('pedalbridge.server.resolve_target',side_effect=AssertionError('No implicit target')),patch('pedalbridge.server.usb_interfaces',return_value=set()),patch('pedalbridge.server.discover',return_value=[]):await target.refresh()
   self.assertFalse(target.status()['connected'])
  async def test_stale_and_replayed_requests_refused(self):
   _,_,v=await self.open(generation='old');self.assertFalse(v['ok']);r,w,v=await self.open();w.write(b'{"id":1,"action":"state"}\n');await w.drain();await r.readline();w.write(b'{"id":1,"action":"command"}\n');await w.drain();v=json.loads(await r.readline());self.assertFalse(v['ok']);self.assertEqual(len(self.q.calls),1)

@@ -38,3 +38,9 @@ Raspberry Pi OS / Debian provide the base system; Cockpit provides authenticated
 web administration and terminal; NetworkManager provides hotspot/client networking;
 OpenAI provides the official Codex CLI (Apache-2.0, licence in pi/CODEX-LICENSE).
 Upstream packages retain their own licences; no affiliation/endorsement is implied.
+
+
+Bluetooth transport uses Apple's Core Bluetooth/Compression frameworks, Android's
+Bluetooth LE APIs, Linux/BlueZ and dbus-next. Raw-DEFLATE interoperability follows
+Apple's published COMPRESSION_ZLIB format and Python/Android zlib APIs. Existing
+Line 6/Neural DSP and prior independent developer credits above remain applicable.

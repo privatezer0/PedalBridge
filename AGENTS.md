@@ -40,3 +40,14 @@ and some Cockpit drop-ins are unreadable. Owner still awaits official PSU; stop
 Pi writes/repairs until stable power. Historical undervoltage recorded; cause is
 unproven. Eight critical configuration/auth/identity files backed up privately
 on Mac. Do not claim full readiness, run fsck mounted, or repeat image flashes.
+
+
+Owner Bluetooth appliance direction (2026-11-26) supersedes manual pairing/link and
+always-on dashboard instructions. StadiumPad is first; QCPad Bluetooth is deferred.
+Choose Mac/Pi inside each app over BLE, with no login/code/link. Keep separate saved
+helpers per app. USB first independent of home Wi-Fi; only unique verified targets.
+Pi Wi-Fi settings and worker restart live in a dedicated PedalBridge tab. Web off at
+boot and optional for troubleshooting; preserve SSH and isolated Mac DHCP. No silent
+LAN fallback for a Bluetooth helper session, no uncertain-write replay. Bluetooth
+radio performance must be measured on actual hardware; do not claim lower latency
+or Android/Mac qualification from successful iPad/Pi reads.

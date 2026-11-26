@@ -1,6 +1,34 @@
 # Architecture and handoff
 
-Tablet StadiumPad → pinned TLS → PedalBridge → Stadium editor TCP + USB MIDI.
+Current private appliance: tablet → BLE → Mac/Pi PedalBridge → Stadium USB or Wi-Fi.
+The older pinned-TLS LAN listener remains for existing clients/local relay plumbing.
+Normal StadiumPad helper selection uses Bluetooth only, without a manual credential
+workflow. Automatic private trust is an explicit owner instruction (2026-11-26).
+
+Bluetooth metadata protocol2 advertises PSM/public certificate fingerprint/name.
+The fixed service UUID ends in 2ad1, information characteristic differs in the first
+UUID word (7001). A single credit-based L2CAP connection carries frames with big
+endian kind:u8, channel:u32, size:u32. Kind1 opens a logical local relay socket;
+kind2 carries opaque bytes, kind3 closes that stream, kind4 carries a u32 expanded
+size followed by raw DEFLATE. Payload/expanded limit16 KiB, twelve channels maximum,
+per-stream receive queues bounded4 MiB. Closing the physical link closes every
+logical socket and its editor lease. No editor command is retried or replayed.
+
+Pi implements the peripheral with BlueZ D-Bus GATT/advertising and a fixed Linux
+LE CoC listener. Mac uses CBPeripheralManager. Each logical socket reaches only the
+fixed local pinned-TLS listener. Pair/channel/status requests retain internal
+identity tokens, device/generation checks and single-editor ownership; no token is
+advertised. The owner requested no user authentication/pairing ceremony; BLE link
+encryption is not required and no radio-encryption claim is made.
+
+The typed settings channel reports helper/pedal status. Pi-only root helper accepts
+fixed stdin JSON actions for NM profile management and web control; it cannot run
+arbitrary commands. Passwords are absent from arguments/logs. The existing named
+Wi-Fi profile retains UUID, has root-only permissions and rolls back on activation
+failure. Network operations share the existing recovery lock. Restart acknowledges
+then drains/closes native adapters and execs a fresh worker; the OS is not rebooted.
+Mac has no Pi network settings. There is no settings command to write pedal tones.
+
 
 The helper owns a fixed operator-configured target. Clients cannot choose upstream
 hosts or ports. Protocol v1 begins each TLS connection with one bounded JSON line:

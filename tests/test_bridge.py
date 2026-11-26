@@ -164,3 +164,35 @@ class LinuxMIDIResources(unittest.TestCase):
         with patch.object(USBMIDI,'_linux_inspect',return_value={'online':True,'device':DEVICE,'port':0}),patch.dict('sys.modules',{'rtmidi':types.SimpleNamespace(MidiOut=Mock(return_value=midi))}):
             with self.assertRaises(RuntimeError):USBMIDI()._linux_send(DEVICE,[[0xB0,11,100]])
         midi.close_port.assert_called_once();midi.delete.assert_called_once()
+
+class ApplianceTests(NetworkTests):
+    async def test_owner_connect_has_no_manual_pairing_and_takes_no_lease(self):
+        self.bridge.local_pairing=True
+        _,_,reply=await self.request('pair',token='')
+        self.assertTrue(reply['ok']);self.assertEqual(reply['pin'],self.identity.pin);self.assertEqual(reply['token'],self.identity.token);self.assertIsNone(self.bridge.lease)
+    async def test_automatic_connect_is_explicitly_enabled(self):
+        _,_,reply=await self.request('pair',token='')
+        self.assertFalse(reply['ok']);self.assertIsNone(self.bridge.lease)
+    async def test_mac_settings_reports_both_pedals_without_network_commands(self):
+        with patch('pedalbridge.server.platform.system',return_value='Darwin'):
+            _,_,reply=await self.request('settings')
+            self.assertEqual(reply['kind'],'mac');self.assertTrue(reply['stadium']['connected']);self.assertFalse(reply['quadCortex']['connected']);self.assertIsNone(self.bridge.lease)
+            _,_,reply=await self.request('settings',action='connect',ssid='test',password='test12345');self.assertFalse(reply['ok'])
+    async def test_restart_acknowledges_and_does_not_restart_machine(self):
+        self.bridge.restart=AsyncMock()
+        _,_,reply=await self.request('settings',action='restart');self.assertTrue(reply['restarting'])
+        await asyncio.sleep(.01);self.bridge.restart.assert_awaited_once()
+
+class AutomaticUSBFirst(unittest.IsolatedAsyncioTestCase):
+    async def test_cold_usb_start_does_not_need_saved_wifi_or_any_wifi_probe(self):
+        from pedalbridge.server import Target as RealTarget
+        for host in (None,'unreachable.example.test'):
+            target=RealTarget(host,midi=FakeMIDI())
+            with patch('pedalbridge.server.usb_interfaces',return_value={'usb0'}),patch('pedalbridge.server.verified_usb_peers',new=AsyncMock(return_value=[('fe80::1%usb0',DEVICE)])),patch('pedalbridge.server.route_interface',return_value='usb0'),patch('pedalbridge.server.usb_identity',return_value=DEVICE),patch('pedalbridge.server.resolve_target',side_effect=AssertionError('Must not depend on Wi-Fi')),patch('pedalbridge.server.stadium.identity',new=AsyncMock(return_value=DEVICE)):
+                await target.refresh();await target.refresh()
+            self.assertEqual(target.route,'USB');self.assertTrue(target.matrix);self.assertIsNone(target.error)
+    async def test_ambiguous_usb_pedals_are_not_guessed(self):
+        from pedalbridge.server import Target as RealTarget
+        target=RealTarget(None)
+        with patch('pedalbridge.server.verified_usb_peers',new=AsyncMock(return_value=[('fe80::1%usb0',DEVICE),('fe80::2%usb1','b'*64)])),patch('pedalbridge.server.route_interface',side_effect=lambda h:h.split('%')[1]),patch('pedalbridge.server.usb_identity',side_effect=lambda i:i):
+            self.assertIsNone(await target.usb_peer(None,{'usb0','usb1'}))

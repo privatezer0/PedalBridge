@@ -6,6 +6,39 @@ Keep your tablet wireless while your pedal stays connected to a Mac or Raspberry
 PedalBridge is a local, paired helper for **StadiumPad and QCPad**. Version0.2.1(4)
 adds a USB Quad Cortex editor adapter alongside the existing Stadium transport.
 
+## Owner Bluetooth appliance — 0.4 development
+
+StadiumPad now discovers nearby **Mac/Pi PedalBridge helpers over Bluetooth**.
+Choose a helper in the app: no account, pairing link, QR scan or code. Tablets
+keep their home Wi-Fi connection. Each app stores its own helper independently;
+StadiumPad and QCPad may ultimately use separate helpers. QCPad's Bluetooth client
+is deferred while StadiumPad is qualified first.
+
+Stadium connects to the helper through verified USB first, then a unique matching
+Wi-Fi target. USB discovery does not require the saved Wi-Fi address to respond.
+Matrix stays unavailable without the matching physical USB network/MIDI device.
+Quad Cortex still requires USB to its helper; it has no claimed Wi-Fi editor path.
+
+The dedicated **PedalBridge** settings tab shows pedal state and upstream route.
+Pi controls include Wi-Fi scanning/joining, troubleshooting web on/off and restarting
+only the helper worker. Mac networking remains in macOS Settings. The Pi's web
+socket is disabled at boot; SSH and the owner's isolated Ethernet DHCP are unchanged.
+
+Bluetooth uses Core Bluetooth/Android BLE and Linux BlueZ credit-based L2CAP. One
+physical link multiplexes independent editor streams; bounded raw-DEFLATE frames
+reduce large state transfers while small controls remain plain. Native preset
+bytes, transaction/readback and no-replay guards are unchanged. Bluetooth also uses
+2.4 GHz: it is not a guarantee against interference or faster than good Wi-Fi.
+
+Development evidence: real iPad → Pi BLE → Stadium USB loads live state; measured
+batched full-state read improved from about 2.01 s to 0.93 s after transport
+compression. This is a state-read measurement, not a complete edit-action benchmark.
+Mac helper and Android signed builds compile; final switching/restart checks are in
+progress. No presets/mixer values were changed for these transport checks. Physical
+Android Bluetooth qualification and Pi reboot persistence are not yet established.
+The existing Pi filesystem/power issue remains separate; no card rewrite or mounted
+filesystem repair is part of this update.
+
 ## Quad Cortex — 0.2.1 (4)
 
 Connect one Quad Cortex to the Mac by USB and close Cortex Control. Opening

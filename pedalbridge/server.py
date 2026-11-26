@@ -1,8 +1,8 @@
 """TLS stream bridge with one editor lease, bounded input and USB-only Matrix MIDI."""
-import asyncio, hmac, json, re, secrets, socket, time
+import asyncio, hmac, ipaddress, json, re, secrets, socket, time, platform
 from . import __version__
 from . import stadium
-from .discovery import resolve_target,verified_usb_peers,route_interface,usb_interfaces,usb_identity
+from .discovery import resolve_target,discover,verified_usb_peers,route_interface,usb_interfaces,usb_identity
 
 MAX_LINE=8192
 ORDER=[5,1,2,3,4,14,6,7,8,9,10,11,12,13,15,16,17,18,19]
@@ -43,30 +43,58 @@ def matrix_packets(command,properties):
 
 class Target:
     def __init__(self,host,port=2001,mode='automatic',midi=None):
-        self.configured_host=host;self.port=port;self.mode=mode;self.midi=midi;self.host=None;self.route=None;self.device=None;self.generation=secrets.token_hex(16);self.matrix=False;self.error='Finding Stadium';self.lock=asyncio.Lock();self.usb_host=None;self.usb_device=None;self.usb_checked=0;self.health_error=None;self.health_failures=0;self.last_health_failure=None
+        self.configured_host=host;self.port=port;self.mode=mode;self.midi=midi;self.host=None;self.route=None;self.device=None;self.generation=secrets.token_hex(16);self.matrix=False;self.error='Finding Stadium';self.lock=asyncio.Lock();self.usb_host=None;self.usb_device=None;self.usb_checked=0;self.health_error=None;self.health_failures=0;self.last_health_failure=None;self.wifi_checked=0
+    async def usb_peer(self,expected,interfaces):
+        # Only physical Stadium USB interfaces and existing neighbor entries.
+        # Home Wi-Fi is never needed to verify this editor route.
+        if self.usb_host and await asyncio.to_thread(route_interface,self.usb_host) in interfaces:
+            try:
+                device=await stadium.identity(self.usb_host,self.port)
+                if expected is None or device==expected:return self.usb_host,device
+            except Exception:pass
+            self.usb_host=None
+        if time.monotonic()-self.usb_checked<5:return None
+        self.usb_checked=time.monotonic()
+        candidates={}
+        for host,device in await verified_usb_peers(self.port):
+            if expected is not None and device!=expected:continue
+            interface=await asyncio.to_thread(route_interface,host)
+            if interface not in interfaces:continue
+            physical=await asyncio.to_thread(usb_identity,interface)
+            if physical:candidates.setdefault((device,physical),(host,device))
+        # Multiple addresses of one physical pedal are fine; two pedals are not.
+        return next(iter(candidates.values())) if len(candidates)==1 else None
     async def refresh(self):
-        if not self.configured_host:
-            self.host=None;self.matrix=False;self.error='Stadium not configured. Quad Cortex remains available.';return
         async with self.lock:
             try:
-                host,route=await asyncio.to_thread(resolve_target,self.configured_host,self.mode)
-                device=await stadium.identity(host,self.port)
-                # USB MIDI is an optional capability. ALSA exhaustion/missing
-                # drivers must not mark a healthy Wi-Fi editor unavailable.
+                interfaces=await asyncio.to_thread(usb_interfaces)
+                verified=await self.usb_peer(self.device,interfaces) if self.mode!='wifi' and interfaces else None
+                if verified:
+                    host,device=verified;route='USB'
+                else:
+                    try:
+                        if not self.configured_host:raise ValueError('No saved Stadium')
+                        host,route=await asyncio.to_thread(resolve_target,self.configured_host,self.mode)
+                        device=await stadium.identity(host,self.port)
+                    except Exception:
+                        if self.mode=='usb' or time.monotonic()-self.wifi_checked<10:raise
+                        self.wifi_checked=time.monotonic()
+                        rows=await asyncio.to_thread(discover,2)
+                        choices={(r['host'],r['port']) for r in rows if r.get('route')!='USB'}
+                        matches=[]
+                        for candidate,port in choices:
+                            if port!=self.port:continue
+                            try:identity=await stadium.identity(candidate,port)
+                            except Exception:continue
+                            if self.device is None or identity==self.device:matches.append((candidate,identity))
+                        if len(matches)!=1:raise ValueError('Choose one available Stadium')
+                        host,device=matches[0];route='Wi-Fi/LAN';self.configured_host=host
+                    if route=='USB':verified=(host,device)
                 try:usb=await self.midi.inspect() if self.midi else {}
                 except Exception:usb={}
-                verified=None
-                # Editor transport is verified from the physical USB network,
-                # independently of whether its optional MIDI backend is available.
-                if route=='USB':verified=(host,device)
-                elif self.usb_host and await asyncio.to_thread(route_interface,self.usb_host) in await asyncio.to_thread(usb_interfaces):
-                    try:verified=(self.usb_host,await stadium.identity(self.usb_host,self.port))
-                    except Exception:self.usb_host=None
-                if verified is None and time.monotonic()-self.usb_checked>5:
-                    self.usb_checked=time.monotonic()
-                    peers=await verified_usb_peers(self.port)
-                    matching=[p for p in peers if p[1]==device]
-                    if len(matching)==1:verified=matching[0]
+                # Forced Wi-Fi may still use a separately verified USB MIDI leg.
+                if verified is None and interfaces and usb.get('online') is True:
+                    verified=await self.usb_peer(device,interfaces)
                 interface=await asyncio.to_thread(route_interface,verified[0]) if verified else None
                 physical=await asyncio.to_thread(usb_identity,interface) if interface else None
                 matrix=usb.get('online') is True and verified is not None and verified[1]==device and physical is not None and usb.get('device')==physical
@@ -86,7 +114,8 @@ class Target:
 
 
 class Bridge:
-    def __init__(self,identity,target,quad=None):
+    def __init__(self,identity,target,quad=None,local_pairing=False,dashboard=False):
+        self.local_pairing=local_pairing;self.dashboard=dashboard;self.dashboard_lock=asyncio.Lock()
         self.identity=identity;self.target=target;self.quad=quad;self.qc_writer=None;self.lease=None;self.channels={};self.writers=set();self.lock=asyncio.Lock();self.midi_lock=asyncio.Lock();self.server=None;self.monitor=None;self.count=0;self.last_activity=time.monotonic();self.last_disconnect=None;self.disconnect_counts={}
     async def start(self,host='0.0.0.0',port=8765):
         await self.target.refresh()
@@ -142,6 +171,18 @@ class Bridge:
             if not data:return
             quick_ack(native_socket)
             self.last_activity=time.monotonic();writer.write(data);await asyncio.wait_for(writer.drain(),10)
+    async def appliance_operation(self,payload,delay=0):
+        if delay:await asyncio.sleep(delay)
+        async with self.dashboard_lock:
+            proc=await asyncio.create_subprocess_exec('sudo','-n','/usr/local/sbin/pedalbridge-tablet-settings',stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+            try:output,_=await asyncio.wait_for(proc.communicate(payload),100)
+            except BaseException:
+                if proc.returncode is None:proc.kill();await proc.wait()
+                raise
+            if proc.returncode or len(output)>16384:raise ValueError('Could not apply appliance setting')
+            value=json.loads(output)
+            if not isinstance(value,dict) or 'error' in value:raise ValueError('Could not apply appliance setting')
+            return value
     async def handle(self,reader,writer):
         self.count+=1;channel=None;lease=None;upstream=None;registered=False;disconnect_reason='stream-ended'
         try:
@@ -149,6 +190,12 @@ class Bridge:
             sock=writer.get_extra_info('socket')
             if sock:sock.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
             request=await self.line(reader)
+            if request.get('protocol')==1 and request.get('channel')=='pair':
+                peer=writer.get_extra_info('peername')
+                try:local=ipaddress.ip_address(peer[0].split('%')[0]).is_private
+                except (ValueError,TypeError,IndexError):local=False
+                if not self.local_pairing or not local:raise ValueError('Automatic connection is unavailable on this helper')
+                await self.reply(writer,{'ok':True,'token':self.identity.token,'pin':self.identity.pin});return
             if request.get('protocol')!=1 or not isinstance(request.get('token'),str) or not hmac.compare_digest(request['token'],self.identity.token):raise ValueError('Pair with this PedalBridge first')
             channel=request.get('channel');lease=request.get('session')
             if channel=='qcstatus':
@@ -157,6 +204,36 @@ class Bridge:
             if channel=='qc':
                 await self.qc_session(request,reader,writer);return
             if channel=='status':await self.reply(writer,dict(ok=True,**self.target.status()));return
+            if channel=='settings':
+                action=request.get('action','status')
+                if action not in ('status','scan','connect','restart','dashboard'):raise ValueError('Unsupported appliance setting')
+                is_pi=platform.system()=='Linux'
+                result={'ok':True,'kind':'pi' if is_pi else 'mac','name':socket.gethostname().split('.')[0],'stadium':self.target.status(),'quadCortex':self.quad.status() if self.quad else {'connected':False,'upstream':'USB'}}
+                if action=='restart':
+                    if not hasattr(self,'restart'):raise ValueError('Restart is unavailable on this helper')
+                    await self.reply(writer,dict(result,restarting=True))
+                    asyncio.create_task(self.restart());return
+                if is_pi:
+                    payload={'action':action}
+                    if action=='connect':payload.update(ssid=request.get('ssid'),password=request.get('password',''))
+                    if action=='dashboard':payload['enabled']=request.get('enabled')
+                    encoded=json.dumps(payload).encode()
+                    if len(encoded)>4096:raise ValueError('Appliance request too large')
+                    result['network']=await self.appliance_operation(encoded)
+                elif action!='status':raise ValueError('Manage Mac networking in macOS Settings')
+                await self.reply(writer,result);return
+            if channel=='dashboard':
+                if not self.dashboard:raise ValueError('This helper has no troubleshooting dashboard')
+                enabled=request.get('enabled')
+                if enabled is not None and type(enabled) is not bool:raise ValueError('Invalid dashboard setting')
+                action='status' if enabled is None else 'start' if enabled else 'stop'
+                async with self.dashboard_lock:
+                    proc=await asyncio.create_subprocess_exec('sudo','-n','/usr/local/sbin/pedalbridge-web-toggle',action,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+                    output,_=await asyncio.wait_for(proc.communicate(),15)
+                    if proc.returncode:raise ValueError('Could not change troubleshooting dashboard')
+                    state=json.loads(output)
+                await self.reply(writer,{'ok':True,'enabled':state['enabled']});return
+
             if channel not in ('updates','commands','matrix') or not isinstance(lease,str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}',lease):raise ValueError('Invalid bridge channel')
             generation=self.target.generation
             if not self.target.host or request.get('device')!=self.target.device or request.get('generation')!=generation:raise ValueError('Stadium connection changed; reconnect before editing')

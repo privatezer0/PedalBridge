@@ -37,6 +37,10 @@ python3 "$source/pi/live_config.py" --provision "$provision" --admin "$admin"
 chown root:pedalbridge /etc/pedalbridge /etc/pedalbridge/config.json
 chmod 750 /etc/pedalbridge
 chmod 640 /etc/pedalbridge/config.json
+install -m 755 "$source/pi/tablet_settings.py" /usr/local/sbin/pedalbridge-tablet-settings
+printf 'pedalbridge ALL=(root) NOPASSWD: /usr/local/sbin/pedalbridge-tablet-settings\n' > /etc/sudoers.d/pedalbridge-tablet-settings
+chmod 440 /etc/sudoers.d/pedalbridge-tablet-settings
+visudo -cf /etc/sudoers.d/pedalbridge-tablet-settings
 install -m 755 "$source/pi/admin.py" /usr/local/sbin/pedalbridge-admin
 install -m 755 "$source/pi/network_switch.py" /usr/local/sbin/pedalbridge-network-switch
 install -m 755 "$source/pi/network_watch.py" /usr/local/sbin/pedalbridge-network-watch
@@ -99,7 +103,8 @@ if [ ! -e "$home/.codex/config.toml" ]; then
     chmod 600 "$home/.codex/config.toml"
 fi
 systemctl daemon-reload
-systemctl enable --now avahi-daemon cockpit.socket pedalbridge.service
+systemctl disable --now cockpit.socket
+systemctl enable --now avahi-daemon pedalbridge.service
 systemctl enable pedalbridge-network-boot.service
 systemctl enable --now pedalbridge-network-watch.timer
 PYTHONPATH="$source" /opt/pedalbridge/venv/bin/python -m unittest discover -s "$source/tests" -q

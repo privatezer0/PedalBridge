@@ -19,12 +19,13 @@ for SIZE in 16 32 128 256 512; do
  sips -z "$DOUBLE" "$DOUBLE" "$ROOT/assets/brand/pedalbridge-icon.png" --out "$ICONSET/icon_${SIZE}x${SIZE}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/PedalBridge.icns"
-swiftc -parse-as-library -O "$ROOT/mac/App.swift" -o "$APP/Contents/MacOS/PedalBridge"
+swiftc -parse-as-library -O "$ROOT/mac/App.swift" "$ROOT/mac/Bluetooth.swift" "$ROOT/mac/BluetoothStreams.swift" -o "$APP/Contents/MacOS/PedalBridge"
 swiftc -O "$ROOT/mac/MIDI.swift" -o "$APP/Contents/Resources/pedalbridge-midi"
 swiftc -O "$ROOT/mac/QCMIDI.swift" -o "$APP/Contents/Resources/pedalbridge-qc-midi"
 python3 - "$APP" <<'PY'
 import pathlib,plistlib,sys
-app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.2.1',CFBundleVersion='4',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your pedals on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
+app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.4.0',CFBundleVersion='5',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your pedals on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
+info['NSBluetoothAlwaysUsageDescription']='Connect nearby tablets to your pedals over Bluetooth.'
 info['CFBundleIconFile']='PedalBridge'
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
 PY
