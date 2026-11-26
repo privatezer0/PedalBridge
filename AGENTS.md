@@ -22,3 +22,13 @@ Enable NM/Wi-Fi in offline image settings, not only firstboot. Builder must appl
 image_settings to both marked root and actual FAT boot volume. Boot reports must
 never contain credentials/SSID/passwords/tokens/serials. Home-client failures
 restore AP with bounded activation; actual Pi radio qualification is still required.
+
+
+Live Pi owner setup (2026-11-26): the owner's manually imaged stock OS boots and
+SSH works. Preserve it; do not resume image/card troubleshooting or run the offline
+install-root.sh on it. Actual AP activation/owner visibility, bridge startup,
+passwordless owner dashboard and terminal checks passed. Actual pedal USB and
+reboot persistence still require qualification. Explicit owner-only web mode is
+pi/enable-local-web.sh; keep its private-link firewall and user-session boundary.
+Codex login uses official device authorization as the owner; never commit auth
+state. The temporary isolated Mac DHCP listener must remain until owner stops it.
