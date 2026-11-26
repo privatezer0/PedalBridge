@@ -1,9 +1,10 @@
-# PedalBridge Pi 5 appliance — 0.3.0 development image
+# PedalBridge Pi 5 appliance — 0.3.1 development image
 
 This is an owner-specific, preinstalled **Raspberry Pi OS Lite 64-bit** image for
 Pi 5. Build/cache/VM work is on external storage. The official OS's Pi firmware,
-kernels, boot partition and root PARTUUID are retained. An 8 GiB image expands its
-root filesystem on the actual card's first boot; a 256 GB microSD is supported.
+kernels, boot partition and root PARTUUID are retained. The filesystem stays within
+the verified 8 GiB image; larger cards work but are not expanded at unattended
+boot. Capacity expansion is separate, after the media is qualified.
 The image and private setup sheet contain per-unit access credentials: keep both
 private and never publish them or commit them to Git.
 
@@ -56,8 +57,8 @@ when the Pi joins home Wi-Fi. Local tablet/pedal editing works without Internet.
 The single onboard Wi-Fi radio uses either AP or client mode; joining home Wi-Fi
 replaces the hotspot. Before leaving home for standalone use, select **Enable
 portable hotspot** in the dashboard, then reconnect the tablet to that hotspot.
-The current image does not automatically restore the hotspot after a failed
-home-Wi-Fi join. US regulatory region is
+Version0.3.1 restores the hotspot if a home-Wi-Fi activation fails or times out.
+The hotspot profile remains eligible when the saved home network is absent. US regulatory region is
 configured for this owner's unit. No Mac network settings are changed.
 
 The editable source checkout is separate from the root-owned installed relay under
@@ -154,3 +155,24 @@ outside Git. The saved image remains identical to the previously tested image.
 This delivers a verified image copy, not a full-card capacity certification or
 a physical Pi5 hardware pass. The earlier-card failure cause is not proven,
 although the same image and native method succeeded on the replacement.
+
+## Physical startup correction — 0.3.1
+
+The first real0.3.0 boot expanded the filesystem, then recorded10ext4 metadata
+errors (block-bitmap validation and directory lookup). Systemd had started, but
+PedalBridge initialization did not finish, Wi-Fi remained disabled, and no
+persistent journal entries were written. This establishes filesystem corruption
+after expansion; it does not prove whether storage or power caused it.
+
+The corrective image disables the OS cmdline resize flag and application growpart/
+resize2fs path. NetworkManager networking/Wi-Fi are enabled offline, and initial
+AP activation precedes account initialization. Home-client activation has bounded
+timeouts and a portable-hotspot fallback. A small credential-free
+`pedalbridge-boot-status.json` on the FAT boot partition records startup stage,
+root read-only state, radio/device status and voltage flags, for HDMI-free checks.
+
+40unit tests pass, including retained kernel root identity, no unmarked image-root
+writes, Wi-Fi state preservation, client success/failure/timeout behavior and
+boot-report mount/credential guards. These tests do not certify radio operation
+on physical Pi hardware. Requalify the new image on the Pi; never treat an8GiB
+copy verification as a full-card capacity test.

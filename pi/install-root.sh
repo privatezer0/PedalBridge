@@ -29,6 +29,9 @@ printf 'piadmin ALL=(root) NOPASSWD: /usr/local/sbin/pedalbridge-admin\n' > /etc
 chmod 440 /etc/sudoers.d/pedalbridge-dashboard
 visudo -cf /etc/sudoers.d/pedalbridge-dashboard
 install -m 755 /opt/pedalbridge/source/pi/firstboot.sh /usr/local/sbin/pedalbridge-firstboot
+install -m 755 /opt/pedalbridge/source/pi/network_switch.py /usr/local/sbin/pedalbridge-network-switch
+install -m 755 /opt/pedalbridge/source/pi/boot_report.py /usr/local/sbin/pedalbridge-boot-report
+install -m 644 /opt/pedalbridge/source/pi/image_settings.py /usr/local/sbin/image_settings.py
 install -m 644 /opt/pedalbridge/source/pi/pedalbridge*.service /etc/systemd/system/
 install -d /usr/share/cockpit/pedalbridge
 cp /opt/pedalbridge/source/pi/cockpit/* /usr/share/cockpit/pedalbridge/
@@ -83,6 +86,8 @@ rm -f /var/lib/dbus/machine-id
 ln -s /etc/machine-id /var/lib/dbus/machine-id
 apt-get clean
 rm -rf /var/lib/apt/lists/* /var/lib/cloud/*
+python3 /opt/pedalbridge/source/pi/image_settings.py --root /
+# Builder must also run image_settings.py --boot on the mounted FAT partition.
 rm -f /etc/pedalbridge-image-build
 codex --version
 /opt/pedalbridge/venv/bin/python -m unittest discover -s /opt/pedalbridge/source/tests -q

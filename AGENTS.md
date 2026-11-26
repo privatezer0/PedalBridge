@@ -14,3 +14,11 @@ bounded typed request IDs. Preserve source credits/native backups/context/readba
 Only explicit owner-authorized spare tests may write QC presets. Scoped owner-authorized new-spare move/parameter/restoration checks passed; see
 docs/VALIDATION.md. No full editor parity or Pi hardware claim. Never restore
 the old public HTTP service or embed arbitrary USB/network destinations.
+
+Pi appliance0.3.1 keeps root within the verified8GiB image. Do not reintroduce
+unattended root growth: the initial physical0.3.0 boot recorded ext4 bitmap/
+directory errors after expansion. Underlying media/power cause remains unproven.
+Enable NM/Wi-Fi in offline image settings, not only firstboot. Builder must apply
+image_settings to both marked root and actual FAT boot volume. Boot reports must
+never contain credentials/SSID/passwords/tokens/serials. Home-client failures
+restore AP with bounded activation; actual Pi radio qualification is still required.

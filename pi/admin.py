@@ -39,9 +39,9 @@ def wifi(b):
  path=Path('/etc/NetworkManager/system-connections/pedalbridge-client.nmconnection')
  write_private(path,f'[connection]\nid=pedalbridge-client\ntype=wifi\ninterface-name=wlan0\nautoconnect=true\nautoconnect-priority=200\n\n[wifi]\nmode=infrastructure\nssid={ssid}\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={password}\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n')
  call(['nmcli','connection','load',str(path)])
- call(['nmcli','connection','modify','pedalbridge-ap','connection.autoconnect','no'])
+ call(['nmcli','connection','modify','pedalbridge-ap','connection.autoconnect','yes'])
  # systemd detaches activation so losing the browser link cannot abort it.
- call(['systemd-run','--unit=pedalbridge-network-switch','--collect','--','nmcli','connection','up','pedalbridge-client'])
+ call(['systemd-run','--unit=pedalbridge-network-switch','--collect','--','/usr/local/sbin/pedalbridge-network-switch','wifi'])
 def main(action):
  if os.geteuid()!=0:raise ValueError('Administrator access required')
  if action in ('start','stop','restart'):call(['systemctl',action,'pedalbridge.service'])
@@ -59,7 +59,7 @@ def main(action):
  elif action=='logs':print(call(['journalctl','-u','pedalbridge.service','-n','60','--no-pager','-o','cat']))
  elif action=='hotspot':
   call(['nmcli','connection','modify','pedalbridge-ap','connection.autoconnect','yes'])
-  call(['systemd-run','--unit=pedalbridge-network-switch','--collect','--','nmcli','connection','up','pedalbridge-ap'])
+  call(['systemd-run','--unit=pedalbridge-network-switch','--collect','--','/usr/local/sbin/pedalbridge-network-switch','hotspot'])
  elif action=='wifi':wifi(read_body())
  else:raise ValueError('Unsupported operation')
 if __name__=='__main__':
