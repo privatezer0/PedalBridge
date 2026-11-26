@@ -182,3 +182,14 @@ NetworkManager/basic.target while ordering itself before cockpit.socket, which
 precedes sockets.target/basic.target. Removed the cockpit.socket ordering edge;
 SSH/relay still start after initialization. Validate actual socket activation on
 a fresh boot, rather than only rechecking after the firstboot marker exists.
+
+Corrective0.3.1 image build froma65c09a passed40tests in the sealed ARM root.
+A separate cold-boot VM copy then brought firstboot, PedalBridge, SSH and
+cockpit.socket online with no ordering cycle; authenticated dashboard and terminal
+pages loaded. FAT was mounted normally and the boot report reached complete with
+radio enabled. The VM has no physical Pi Wi-Fi device. The final shipped root was
+inspected read-only: clean ext4/errorcount0, empty machine-id, no generated SSH
+host keys or provisioned marker, offline radio enabled, corrected systemd unit.
+Pi5 kernel/DTB/initramfs and original root PARTUUID remain intact; resize is absent.
+Both owner delivery archives passed complete SHA256 readbacks. Physical hotspot,
+USB pedals and client/AP switching still require actual Pi qualification.
