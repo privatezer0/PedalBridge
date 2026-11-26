@@ -21,7 +21,7 @@ if [ "${PEDALBRIDGE_SKIP_PACKAGES:-0}" != 1 ]; then
 fi
 backup=/var/backups/pedalbridge-live/$(date -u +%Y%m%dT%H%M%SZ)
 install -d -m 700 "$backup"
-for path in /etc/pedalbridge /etc/systemd/system/pedalbridge.service; do
+for path in /etc/pedalbridge /etc/systemd/system/pedalbridge.service /etc/NetworkManager/system-connections/pedalbridge-ap.nmconnection; do
     if [ -e "$path" ]; then cp -a "$path" "$backup/"; fi
 done
 if systemctl is-active --quiet pedalbridge.service; then systemctl stop pedalbridge.service; fi
@@ -92,7 +92,7 @@ if [ ! -e "$home/.codex/config.toml" ]; then
 fi
 systemctl daemon-reload
 systemctl enable --now avahi-daemon cockpit.socket pedalbridge.service
-/opt/pedalbridge/venv/bin/python -m unittest discover -s "$source/tests" -q
+PYTHONPATH="$source" /opt/pedalbridge/venv/bin/python -m unittest discover -s "$source/tests" -q
 systemctl is-active NetworkManager ssh cockpit.socket pedalbridge.service
 codex --version
 echo 'Live setup finished. Existing login and operating-system boot settings preserved.'
