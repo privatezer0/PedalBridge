@@ -127,3 +127,11 @@ whole-tail repair failed, so neither that test nor image bootability establishes
 card reliability. No root cause has been proven. The owner confirmed the reader is
 already directly attached; hub entries in the registry may be internal to it and
 do not establish an external dock or a hub fault.
+
+The native macOS attempt completed all 8 GiB with dd exit 0, but cmp exited 1
+at one-based byte 8,556,380,161, exactly the start of the previously identified
+32 MiB tail. Thus no complete card verification or ready-to-boot delivery was
+achieved. cmp stopped at its first difference; it did not verify the remaining
+tail. The saved software image remains unchanged. This independently reproduces
+the mismatch using macOS's own transfer/comparison tools, but does not establish
+which storage component or OS path caused it. Further full-image rewrites stopped.
