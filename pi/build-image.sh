@@ -35,11 +35,8 @@ chroot "$root" /bin/bash /opt/pedalbridge/source/pi/install-root.sh
 rm "$root/usr/sbin/policy-rc.d"
 rm "$root/etc/resolv.conf"
 ln -s /run/NetworkManager/resolv.conf "$root/etc/resolv.conf"
-# Keep original Pi firmware/kernel/root PARTUUID. Remove vendor one-shot resize init,
-# if present, because our firstboot expands the image/card and creates identities.
-python3 - "$root/boot/firmware/cmdline.txt" <<'PY'
-from pathlib import Path
-import sys
-p=Path(sys.argv[1]);s=p.read_text().split();s=[x for x in s if not x.startswith('init=')];p.write_text(' '.join(s)+'\n')
-PY
+# Keep original Pi firmware/kernel/root PARTUUID and root within the verified image.
+# Apply the same checked boot settings used for the corrective owner image.
+python3 "$root/opt/pedalbridge/source/pi/image_settings.py" --boot "$root/boot/firmware"
+
 sync
