@@ -32,7 +32,7 @@ install -m 755 /opt/pedalbridge/source/pi/firstboot.sh /usr/local/sbin/pedalbrid
 install -m 755 /opt/pedalbridge/source/pi/network_switch.py /usr/local/sbin/pedalbridge-network-switch
 install -m 755 /opt/pedalbridge/source/pi/boot_report.py /usr/local/sbin/pedalbridge-boot-report
 install -m 644 /opt/pedalbridge/source/pi/image_settings.py /usr/local/sbin/image_settings.py
-install -m 644 /opt/pedalbridge/source/pi/pedalbridge*.service /etc/systemd/system/
+install -m 644 /opt/pedalbridge/source/pi/pedalbridge.service /opt/pedalbridge/source/pi/pedalbridge-firstboot.service /etc/systemd/system/
 install -d /usr/share/cockpit/pedalbridge
 cp /opt/pedalbridge/source/pi/cockpit/* /usr/share/cockpit/pedalbridge/
 install -d /etc/ssh/sshd_config.d
