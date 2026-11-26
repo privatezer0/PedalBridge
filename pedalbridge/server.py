@@ -8,6 +8,14 @@ MAX_LINE=8192
 ORDER=[5,1,2,3,4,14,6,7,8,9,10,11,12,13,15,16,17,18,19]
 
 
+def quick_ack(native_socket):
+    """Linux: promptly ACK partial native replies so peer Nagle does not stall them."""
+    option=getattr(socket,'TCP_QUICKACK',None)
+    if native_socket is None or option is None:return
+    try:native_socket.setsockopt(socket.IPPROTO_TCP,option,1)
+    except OSError:pass  # Optional transport hint; closing sockets need no retry.
+
+
 def integer(value,low,high):
     if type(value) is not int or not low<=value<=high:raise ValueError('Invalid Matrix value')
     return value
@@ -127,10 +135,11 @@ class Bridge:
         return request
     async def reply(self,writer,value):
         writer.write(json.dumps(value,separators=(',',':')).encode()+b'\n');await asyncio.wait_for(writer.drain(),5)
-    async def pipe(self,reader,writer):
+    async def pipe(self,reader,writer,native_socket=None):
         while True:
             data=await reader.read(65536)
             if not data:return
+            quick_ack(native_socket)
             self.last_activity=time.monotonic();writer.write(data);await asyncio.wait_for(writer.drain(),10)
     async def handle(self,reader,writer):
         self.count+=1;channel=None;lease=None;upstream=None;registered=False;disconnect_reason='stream-ended'
@@ -165,10 +174,12 @@ class Bridge:
                 if self.lease not in (None,lease) or channel in self.channels:raise ValueError('Another tablet owns this Stadium; disconnect it first')
                 self.last_activity=time.monotonic();self.lease=lease;self.channels[channel]=writer;self.writers.add(writer);registered=True
             upstream_reader,upstream=await asyncio.wait_for(asyncio.open_connection(self.target.host,self.target.port+(channel=='commands')),5)
-            upstream.get_extra_info('socket').setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+            native_socket=upstream.get_extra_info('socket')
+            native_socket.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+            quick_ack(native_socket)
             if generation!=self.target.generation:raise ValueError('Stadium connection changed')
             await self.reply(writer,dict(ok=True,**self.target.status()))
-            tasks=[asyncio.create_task(self.pipe(reader,upstream)),asyncio.create_task(self.pipe(upstream_reader,writer))]
+            tasks=[asyncio.create_task(self.pipe(reader,upstream)),asyncio.create_task(self.pipe(upstream_reader,writer,native_socket))]
             try:
                 done,_=await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
                 failed=next((task.exception() for task in done if not task.cancelled() and task.exception() is not None),None)

@@ -181,3 +181,21 @@ tests pass. Ten live samples across50sec kept Stadium connected; the editor was
 connected in9/10 (initial sample preceded app connection), with zero health failures
 and no recorded disconnect. This does not prove the reported3sec preset delay is
 fully eliminated or fix the separate filesystem/power blocker.
+
+## Small native TCP latency hint — November26,2026
+
+Linux native-pedal sockets request TCP_QUICKACK when connected and after receiving
+reply chunks. This prompts acknowledgments for fragmented native replies; the
+hint is reapplied because it is not permanent. Existing TCP_NODELAY stays enabled.
+Only an optional socket hint changes: opaque bytes, editor leases, request order,
+backups and write/readback rules remain intact. Unsupported/closing sockets ignore
+the hint. No global sysctl, Wi-Fi mode or protocol change is required.
+
+See the Linux TCP manual: https://man7.org/linux/man-pages/man7/tcp.7.html
+
+54 Python tests pass, including socket-hint handling and existing TLS/opaque-stream
+checks. The deployed Pi plus physical iPad read-only benchmark changed a complete
+sequential state read from897ms to707ms (~21%). A subsequent grouped-read client
+optimization is documented in StadiumPad; do not attribute its additional gain to
+this transport hint. Actual preset/model/move action latency is not measured by
+this read-only check. The separate persistent storage/PSU blocker remains.

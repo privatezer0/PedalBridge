@@ -114,3 +114,19 @@ class ActiveWifiHealth(unittest.IsolatedAsyncioTestCase):
         await bridge.invalidate(reason='commands-pedal-closed')
         self.assertEqual(bridge.last_disconnect,'commands-pedal-closed')
         self.assertEqual(bridge.disconnect_counts,{'commands-pedal-closed':1})
+
+
+class NativeReplyAcknowledgments(unittest.TestCase):
+    def test_linux_hint_acks_native_socket_without_changing_payload(self):
+        from unittest.mock import Mock
+        from pedalbridge.server import quick_ack
+        sock=Mock()
+        with patch('pedalbridge.server.socket.TCP_QUICKACK',12,create=True):quick_ack(sock)
+        sock.setsockopt.assert_called_once_with(__import__('socket').IPPROTO_TCP,12,1)
+    def test_unsupported_and_closed_socket_are_harmless(self):
+        from unittest.mock import Mock
+        from pedalbridge.server import quick_ack
+        sock=Mock();sock.setsockopt.side_effect=OSError('closed')
+        with patch('pedalbridge.server.socket.TCP_QUICKACK',12,create=True):quick_ack(sock)
+        with patch('pedalbridge.server.socket.TCP_QUICKACK',None,create=True):quick_ack(sock)
+        self.assertEqual(sock.setsockopt.call_count,1)
