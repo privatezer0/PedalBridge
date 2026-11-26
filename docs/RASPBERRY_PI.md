@@ -220,3 +220,12 @@ network.target means it alone does not explain the absent hotspot/firstboot
 report. Do not present that secondary headless-setup defect as a proven root
 cause. Remaining actual boot-ID, early key-generation and boot-record reads
 await OS disk access; no live boot trace or exact startup blocker is yet known.
+
+Retained read-only access completed the remaining checks: actual MBR signature
+27b94958 matches both boot/fstab references. The actual Pi initramfs contains
+matching6.18.50+rpt-rpi-2712 modules; its resize/ID-rewrite hooks require the
+absent resize argument. No generated SSH host keys, wtmp boot records or saved
+pstore/crash evidence were found. Both read handle and card were cleanly closed/
+ejected without writes. Exact startup failure remains unknown pending a live
+console; do not infer it from fan behavior or claim the app alone explains an
+absent AP. A working NetworkManager hotspot is independent of the relay app.
