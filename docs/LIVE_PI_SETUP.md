@@ -124,3 +124,17 @@ The wider backup returned errors, so do not claim every OS file was preserved.
 Credentials, backup archives and diagnostic logs must stay out of Git. Recheck
 and repair offline only after stable power, then revalidate console, Codex and
 both networking modes. Source tests pass (47); that does not certify storage.
+
+## Copy a tablet pairing link
+
+In the web dashboard's Bridge section, press **Copy pairing link**, then paste
+into StadiumPad's PedalBridge connection screen (the same link also pairs QCPad).
+The field can remain masked while copying. If a browser blocks clipboard access,
+the console first tries its selection-based copy path; if that is also blocked,
+it reveals and selects the link for the browser's native Copy action. Regular
+status refreshes preserve an unchanged selection. Keep this link private.
+
+Browser regression checks cover real Clipboard API and legacy copy, blocked
+clipboard/manual selection, selection surviving refresh, and an empty-link button
+at desktop/tablet widths. Run `tests/cockpit-copy.cjs` with an installed Playwright
+module; `PLAYWRIGHT_MODULE` and `CHROME_PATH` optionally select existing tooling.
