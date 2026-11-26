@@ -209,3 +209,14 @@ found. These facts establish incomplete startup, not its cause or live radio
 state. Shipped brcmfmac/cfg80211 modules are ARM64 with matching Pi kernel
 vermagic; VFAT is built in. No speculative rewrite followed. Owner has an
 official supply and HDMI cable arriving for physical console diagnosis.
+
+Further read-only checks: installed firstboot unit/helpers exist and its
+multi-user enable link resolves correctly. NetworkManager has its normal
+keyfile configuration. macOS diskutil verifyVolume used fsck_msdos -n on the
+actual FAT boot partition and exited0; its read-only mount was preserved.
+The base userconfig.service still starts an interactive account-setup dialog
+on tty8 despite the preconfigured appliance user. Its ordering after
+network.target means it alone does not explain the absent hotspot/firstboot
+report. Do not present that secondary headless-setup defect as a proven root
+cause. Remaining actual boot-ID, early key-generation and boot-record reads
+await OS disk access; no live boot trace or exact startup blocker is yet known.
