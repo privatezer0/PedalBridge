@@ -193,3 +193,9 @@ host keys or provisioned marker, offline radio enabled, corrected systemd unit.
 Pi5 kernel/DTB/initramfs and original root PARTUUID remain intact; resize is absent.
 Both owner delivery archives passed complete SHA256 readbacks. Physical hotspot,
 USB pedals and client/AP switching still require actual Pi qualification.
+
+The owner-authorized corrective0.3.1 copy to the128GB card passed native macOS
+`dd` and `cmp` across all8,589,934,592bytes, then was safely ejected. The
+original909files/6.78GB remain backed up and previously compared equal on Alian.
+This verifies the image copy, not actual Pi Wi-Fi/USB operation or full card
+capacity. The next step is a real Pi hotspot boot check without Ethernet/HDMI.
