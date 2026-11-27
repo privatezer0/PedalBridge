@@ -2,12 +2,13 @@
 import asyncio,hashlib,json,secrets,threading,time,subprocess,platform
 from pathlib import Path
 from .qc_engine.backend import Backend,MoveRejected
+from .qc_engine.editor_features import FeatureRejected
 from pyquadcortex import protocol
 from pyquadcortex.protocol import session,framing
 
 READS={'refresh','select','slots','midiSettings','io','tunerState'}
-WRITES={'scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
-BLOCKS={'parameter','bypass','model','remove','move','assign','capture'}
+WRITES={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
+BLOCKS={'sceneMode','expression','parameter','bypass','model','remove','move','assign','capture'}
 EDITOR_DESCRIPTOR_SHA256='a740de15de7f1e690f28fce919d4cff7a3275c3d93e9424d4dd126aa59ea86cb'
 
 def linux_editor_node(device,sysroot=Path('/sys')):
@@ -110,9 +111,10 @@ class QuadCortex:
         if action in BLOCKS:
             block=cell(body.get('row'),body.get('col'))
             if c.get('model')!=(block or {}).get('id',0):raise ValueError('Selected block changed. Refresh before editing.')
-            if action=='parameter':
+            if action in ('parameter','sceneMode','expression'):
                 p=next((p for p in (block or {}).get('parameters',[]) if p['index']==body.get('index')),None)
                 if not p or not p['editable'] or p.get('wire')!=c.get('value'):raise ValueError('Parameter changed. Refresh before editing.')
+                if action in ('sceneMode','expression') and any(p.get(k,False if k=='sceneMode' else 0)!=c.get(k) for k in ('sceneMode','expression','expressionMinimum','expressionMaximum')):raise ValueError('Parameter assignment changed. Refresh before editing.')
             if action=='move':
                 target=cell(body.get('toRow'),body.get('toCol'))
                 if c.get('targetModel')!=(target or {}).get('id',0):raise ValueError('Destination changed. Refresh before moving.')
@@ -143,7 +145,7 @@ class QuadCortex:
             try:
                 result=b.command(body,fresh_context=op in WRITES)
                 return {**result,'writesBlocked':self.blocked} if isinstance(result,dict) and 'rows' in result else result
-            except MoveRejected:
+            except (MoveRejected,FeatureRejected):
                 raise
             except Exception as error:
                 if op in WRITES:

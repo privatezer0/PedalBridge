@@ -1,3 +1,58 @@
+# QCPad 0.5.0 (19) — local editing foundations, 2026-11-27
+
+Owner authorized implementing the non-cloud parity backlog, testing on newly
+verified spares, installing and pushing. Owner subsequently requested unattended
+work, foreground screen-awake behavior and private text only for needed physical
+steps. Cloud/Cortex Cloud/account integration is explicitly excluded. This is the
+FIRST delivered increment; routing/Global EQ/performance/librarian work remains.
+
+Implemented: guarded native undo/redo with expected before/after tone fingerprints
+and a bounded helper-side history; discrete switches/dropdowns and named choices;
+exact numeric entry by tapping a value; Scene assignment on/off; expression 1/2
+assignment, inverted min/max travel ranges and removal; scene name/color and native
+copy/swap; all-category model search; nearest-empty Save As selection with stale
+query protection. Existing numeric, bypass and full-row move behavior retained.
+
+History exposes only confirmed QCPad atomic edits for this helper/preset. It clears
+on save/recall, USB reconnection, preset changes or external tone changes; it never
+walks earlier native history. Unknown dynamic-choice metadata is compared strictly
+instead of taking the whole editor offline. One native undo/redo send must match
+its expected entire tone fingerprint; no uncertain replay. Complex multi-message
+operations are not grouped into native undo. Scene flag/expression undo/redo
+confirmed exactly; native scene name/color undo did not reverse metadata, so
+those actions plus model replacement/removal are excluded and clear app history.
+Full-row swap native undo/redo matched exactly. Raw private backups/context/device
+checks and readback remain. Assignment preflight errors do not falsely mark a
+successful connection as an uncertain hardware write. Scene/EXP assignments require
+unassigning the other controller first; this app workflow is explicit.
+
+Physical checks: NEW verified empty32C “QCPad Editor Test” contains starting live
+tone. Bypass undo→redo→undo, numeric value/undo, scene flag assignment/removal,
+native scene copy AND swap with differing values, expression inverted80%/20% then
+clear, Scene H name/color and a discrete option index all confirmed on actual
+Pi→QC USB. Actual iPad XCTest then performed bypass→Undo→Redo→Undo over BLE/Pi,
+waiting for confirmed native history availability each time. Separate fresh native
+readback verified all model/scene/expression data, scene names/colors, stomps and
+routing restored; only own saved spare reloaded to clear dirty state. Existing
+owner saved presets untouched. Initial numeric test omitted the current wire value
+in its harness context and was rejected BEFORE writing; corrected harness passed.
+
+Validation:31 QCPad Python tests,115 helper Python tests; full existing browser
+suite plus discrete controls/exact entry/Scene-EXP exclusion/reverse ranges/metadata/
+Undo-Redo and nearest-empty Save As checks. Three tablet layouts fit without body
+scrolling; parameter controls were resized to keep assignment buttons inside the
+strip. Signed dual bundle includes editor_features.py; direct iPad full USB remains
+unqualified. iPad0.5.0(19) installed and launched; foreground idle prevention true.
+No TestFlight, cloud or new Mac helper binary. Pi code is deployed; Mac helper source
+is updated but its installer still needs a later build in this ongoing task.
+
+Remaining authorized work: routing (split/mix/gate/output), Global EQ/physical I/O,
+clipboard, fuller performance/tuner/metronome/MIDI/Looper and local librarian tools.
+Read-only EQ/settings metadata research has begun; the first catalog discovery used
+an unsupported .values() accessor and did not change settings. Do not invent unmeasured
+frequency/Q/output-level scales or advertise new EQ controls before qualification.
+No studio audio/network changes, Pi storage repair or changes to isolated DHCP.
+
 # QCPad 0.4.3 (18) — full-row native exchanges, 2026-11-27
 
 Owner asked to rearrange a full row without losing effects/settings. The former

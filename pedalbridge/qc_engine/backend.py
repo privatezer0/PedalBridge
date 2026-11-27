@@ -7,6 +7,7 @@ from pyquadcortex.protocol import profiles,targets,values
 from pyquadcortex.protocol.support import Support
 from pyquadcortex.protocol.proto import ProductionAutomation_pb2 as pa
 from pedalbridge.qc_engine.model import normalize,catalog_view
+from pedalbridge.qc_engine import editor_features
 
 class MoveRejected(ValueError):
  pass
@@ -15,7 +16,7 @@ class Backend:
  def __init__(self,private,connector=None,trace_enabled=False):
   self.trace_enabled=trace_enabled
   self.mode_revision=0;self.refreshed_at=0;self.frame_counts=collections.Counter();self.frame_events=collections.deque(maxlen=128);self.performance={"mode":None,"gigView":None,"tuner":None};self.events=collections.deque(maxlen=96);self.event_lock=threading.Lock();self.connector=connector or protocol.connect;self.private=private;self.lock=threading.RLock();self.snapshot={'connected':False,'transport':'bridge','message':'Connecting to Quad Cortex over USB…','rows':[]};self.q=None;self.catalog=[];self.folders={};self.folder_lock=threading.Lock();self.position=None;self.scene=0;self.changed=threading.Event();self.selected=None;self.revision=0;self.running=True;self.tuner_active=False
-  threading.Thread(target=self.run,daemon=True).start()
+  self.worker=threading.Thread(target=self.run,daemon=True);self.worker.start()
  def prepare_transport(self,transport):transport.add_listener(self.listen)
  def observe_frame(self,frame):
   if not self.trace_enabled:return
@@ -48,6 +49,7 @@ class Backend:
     self.selected=None
     self.q=self.connector(profile=profiles.QuadCortex41,support=Support.EXPERIMENTAL,before_handshake=self.prepare_transport,initial_file_listing=True)
     with self.lock:
+     self.edit_history=editor_features.History()
      version=self.q.version();self.firmware=version.zenos_git_hash
      self.midi_settings=self.q.settings()
      if self.performance['mode'] is None:
@@ -78,6 +80,8 @@ class Backend:
   s=normalize(self.q,p,self.scene,name,position.position,position.folder_key);s.update(firmware=self.firmware,revision=self.revision+1,selected=self.selected,dirty=self.q.preset_dirty(timeout=5),directory=[f for f in folders.values() if '/presets' in f['key'].lower() or 'factory library' in f['name'].lower()])
   with self.event_lock:s.update(self.performance)
   self.refreshed_at=time.monotonic();self.revision+=1;self.snapshot=s;self.preset=p
+  if not getattr(self,"editing_feature",False):editor_features.history(self).sync(self)
+  self.snapshot.update(editor_features.history(self).view())
  @staticmethod
  def model_signature(model):
   clone=type(model)();clone.CopyFrom(model);clone.ClearField('column')
@@ -117,6 +121,25 @@ class Backend:
   model=self.model_at(self.preset,row,col);return targets.Block(row,col,model.hash if model else 0)
  def command(self,b,*,fresh_context=False):
   with self.lock:
+   h=editor_features.history(self)
+   if hasattr(self,'preset'):h.sync(self)
+   before=h.current;action=b.get('action');self.editing_feature=True
+   try:result=self._command(b,fresh_context=fresh_context)
+   except editor_features.FeatureRejected:raise
+   except Exception:
+    h.undo.clear();h.redo.clear();raise
+   finally:self.editing_feature=False
+   if hasattr(self,'preset'):
+    after=editor_features.fingerprint(self)
+    atomic=action in editor_features.ATOMIC or action=='move' and b.get('row')==b.get('toRow')
+    if atomic:h.record(before,after,action)
+    elif action in ('save','recall') or action not in ('undo','redo') and before!=after:h.undo.clear();h.redo.clear();h.current=after
+    scope=(self.snapshot.get('folder'),self.snapshot.get('position'))
+    if h.scope!=scope:h.undo.clear();h.redo.clear();h.current=after;h.scope=scope
+    if isinstance(result,dict) and 'rows' in result:result={**result,**h.view()};self.snapshot.update(h.view())
+   return result
+ def _command(self,b,*,fresh_context=False):
+  with self.lock:
    if not self.snapshot.get('connected'):raise RuntimeError(self.snapshot.get('message','Quad Cortex is disconnected.'))
    action=b.get('action')
    if not fresh_context and action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall']:
@@ -124,6 +147,7 @@ class Backend:
     if context.get('folder','').rstrip('/')!=actual.folder_key.rstrip('/') or context.get('position')!=actual.position:raise ValueError('The pedal changed presets. Refresh before editing.')
     self.position=actual;self.preset=self.q.read_current_preset(timeout=8)
 
+   if action in editor_features.ACTIONS:return editor_features.command(self,b)
    if action=='refresh':self.refresh();return self.snapshot
    if action=='select':self.selected={'row':int(b['row']),'col':int(b['col'])};self.snapshot={**self.snapshot,'selected':self.selected};return self.snapshot
    if action=='scene':
@@ -134,7 +158,7 @@ class Backend:
     if param.hidden or param.type in ['string','meter','grMeter','empty']:raise ValueError('This parameter is read only.')
     value=float(b['value'])
     if not math.isfinite(value):raise ValueError('Invalid parameter value.')
-    dynamic=protocol.param_options(self.preset,cell,param.index)
+    dynamic=protocol.param_options(self.preset,cell,param.index) or list(param.options)
     if dynamic:
      if value!=int(value) or not 0<=int(value)<len(dynamic):raise ValueError('Choose a valid dynamic option.')
      self.q.set_param_option(cell,param.index,int(value))

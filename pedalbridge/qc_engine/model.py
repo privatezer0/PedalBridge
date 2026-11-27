@@ -35,10 +35,10 @@ def normalize(q,p,scene=0,name='',position=0,folder=''):
     if isinstance(raw,(float,int)) and math.isfinite(raw):
      try:real=float(ps.to_real(raw))
      except (ValueError,TypeError,AttributeError):pass
-    if dynamic and isinstance(raw,(float,int)):real=round(raw*(len(options)-1))
+    if options and isinstance(raw,(float,int)):real=round(raw*(len(options)-1))
     display=(f'{real:.2f}'.rstrip('0').rstrip('.') if real is not None else '—')+(' '+ps.units if ps.units else '')
     if options and isinstance(raw,(float,int)):display=options[max(0,min(len(options)-1,round(raw*(len(options)-1))))]
-    parameters.append(dict(index=index,name=ps.name,wire=raw,real=real,display=display,minimum=0 if dynamic else ps.minimum,maximum=len(options)-1 if dynamic else ps.maximum,units=ps.units,type=ps.type,options=options,sceneMode=prm.scene_mode,editable=real is not None and isinstance(raw,(float,int))))
+    parameters.append(dict(index=index,name=ps.name,wire=raw,real=real,display=display,minimum=0 if options else ps.minimum,maximum=len(options)-1 if options else ps.maximum,units=ps.units,type=ps.type,options=options,dynamic=dynamic,optionIndex=round(raw*(len(options)-1)) if options and isinstance(raw,(float,int)) else None,sceneMode=prm.scene_mode,expression=prm.expression,expressionMinimum=prm.expression_min,expressionMaximum=prm.expression_max,editable=real is not None and isinstance(raw,(float,int)) and len(options)!=1))
    try:bs=protocol.bypass_state(p,targets.Block(row,col,model.hash));bypassed=bs.scenes[scene] if len(bs.scenes)>scene else False
    except (IndexError,AttributeError):bypassed=False
    cells.append(dict(row=row,col=col,id=model.hash,name=title,category=category(spec.category) if spec else 'UTILITY',bypassed=bypassed,parameters=parameters))

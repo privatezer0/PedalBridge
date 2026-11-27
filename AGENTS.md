@@ -71,3 +71,5 @@ requires exact sysfs ancestry and measured descriptor hash, then a matching hidr
 endpoint. Do not revert to the openable-but-silent libusb session or broaden raw
 USB/audio permissions. Optional compactState suppresses only identical idle snapshots;
 legacy clients keep full replies. Direct iPad DriverKit testing is separate.
+
+Owner-authorized QC feature work (2026-11-27): implement the non-cloud QCPad parity backlog through typed helper actions, starting with undo/parameter controls, scene/expression, routing and Global EQ. Newly verified spare tests and restoration are authorized; preserve saved owner presets, snapshot/restore global settings, retain exact device/context/readback/no-replay guards. Cortex Cloud/account integration is excluded. The owner requests unattended work; do not introduce broad raw native commands or publish private contact/auth/device data.
