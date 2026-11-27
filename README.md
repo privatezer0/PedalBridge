@@ -1,5 +1,5 @@
-PedalBridge0.4.2(7) includes QCPad's checked edit history, scene/expression controls,
-row gate/output/splitter/mixer editing and Global EQ. Actual hardware qualification
+PedalBridge0.4.3(8) includes QCPad's checked edit history, scene/expression controls,
+row gate/output/splitter/mixer editing, Global EQ and physical I/O controls. Actual hardware qualification
 uses the Pi USB route; Mac packaging is signed and startup-checked, with hardware
 routing qualification documented separately. No Cortex Cloud/account services.
 See docs/VALIDATION.md for current results and limits.

@@ -133,7 +133,7 @@ class Backend:
     after=editor_features.fingerprint(self)
     atomic=action in editor_features.ATOMIC or action=='move' and b.get('row')==b.get('toRow')
     if atomic:h.record(before,after,action)
-    elif action in ('save','recall','globalEQSet','globalEQBypass') or action not in ('undo','redo') and before!=after:h.undo.clear();h.redo.clear();h.current=after
+    elif action in ('save','recall','globalEQSet','globalEQBypass','physicalIOSet') or action not in ('undo','redo') and before!=after:h.undo.clear();h.redo.clear();h.current=after
     scope=(self.snapshot.get('folder'),self.snapshot.get('position'))
     if h.scope!=scope:h.undo.clear();h.redo.clear();h.current=after;h.scope=scope
     if isinstance(result,dict) and 'rows' in result:result={**result,**h.view()};self.snapshot.update(h.view())
@@ -142,11 +142,11 @@ class Backend:
   with self.lock:
    if not self.snapshot.get('connected'):raise RuntimeError(self.snapshot.get('message','Quad Cortex is disconnected.'))
    action=b.get('action')
-   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ'}):
+   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO'}):
     context=b.get('context') or {};actual=self.q.loaded_position(timeout=5)
     if context.get('folder','').rstrip('/')!=actual.folder_key.rstrip('/') or context.get('position')!=actual.position:raise ValueError('The pedal changed presets. Refresh before editing.')
     self.position=actual;self.preset=self.q.read_current_preset(timeout=8)
-    if action in editor_features.ACTIONS-{'globalEQ'}:
+    if action in editor_features.ACTIONS-{'globalEQ','physicalIO'}:
      self.refresh(self.preset)
      if context.get('scene')!=self.scene:raise editor_features.FeatureRejected('The pedal changed scenes. Refresh before editing.')
 

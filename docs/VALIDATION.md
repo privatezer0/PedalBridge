@@ -1,3 +1,16 @@
+## Physical QC I/O and Mac0.4.3(8) — 2026-11-27
+
+Typed physicalIO/physicalIOSet adds only known port/field/unit combinations. Full
+read responses, stable setting signatures, private before-setting snapshots,
+independent-port readback and paired-output semantics; no raw proxy or uncertain
+retry. Native input/return gain, impedance/type/ground lift, outputs/phones/USB,
+USB routes and output linking tests passed and restored complete original settings.
++48V was not activated. Actual iPad handler→BLE→Pi→QC phones attenuation/restoration
+passed; independent full tone/Global EQ/I/O readback matched originals.131helper
+Python tests pass. Signed Mac0.4.3(8) startup smoke passed; QC hardware route remains
+Pi. Full details/limits in QCPad TESTING; no cloud/TestFlight/firmware/audio routing
+changes or Pi repairs. Studio settings and isolated DHCP preserved.
+
 ## QCPad row controls / Global EQ — 2026-11-27
 
 Typed laneParameter/split/routing and globalEQ/globalEQSet/globalEQBypass operations
