@@ -6,9 +6,9 @@ from .qc_engine.editor_features import FeatureRejected
 from pyquadcortex import protocol
 from pyquadcortex.protocol import session,framing
 
-READS={'physicalIO','globalEQ','refresh','select','slots','midiSettings','io','tunerState'}
-WRITES={'physicalIOSet','globalEQSet','globalEQBypass','laneParameter','split','undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
-BLOCKS={'sceneMode','expression','parameter','bypass','model','remove','move','assign','capture'}
+READS={'calibrationState','libraryBrowse','clipboard','copyBlock','performanceInfo','physicalIO','globalEQ','refresh','select','slots','midiSettings','io','tunerState'}
+WRITES={'calibrationStart','calibrationSave','libraryCreate','libraryDeleteFolder','libraryMove','libraryDelete','blockScene','pasteBlock','stompConfig','unassign','expressionBypass','tempoParameter','tempoBeat','physicalIOSet','globalEQSet','globalEQBypass','laneParameter','split','undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
+BLOCKS={'blockScene','pasteBlock','unassign','expressionBypass','sceneMode','expression','parameter','bypass','model','remove','move','assign','capture'}
 EDITOR_DESCRIPTOR_SHA256='a740de15de7f1e690f28fce919d4cff7a3275c3d93e9424d4dd126aa59ea86cb'
 
 def linux_editor_node(device,sysroot=Path('/sys')):

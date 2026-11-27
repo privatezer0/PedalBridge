@@ -1,3 +1,18 @@
+## QC local performance/library adapter — Mac0.4.4(9), 2026-11-27
+
+Typed blockScene, clipboard/copyBlock/pasteBlock, stompConfig/unassign,
+expressionBypass, performanceInfo/tempoParameter/tempoBeat, native local librarian
+and owned expression-calibration actions. Full model+bypass Scene update,
+empty-only deep model clipboard, no raw payload API/uncertain replay. Native own
+new-spare checks and complete restoration passed; setlist create, stored move/
+delete passed. Empty-setlist delete unconfirmed and preflight rejected. Capture
+clipboard paste blocked pending first-save qualification. Calibration only absent
+pedal/simulated full-sweep tests; actual expression travel remains unqualified.
+Targeted native folder reads avoid repeated whole-directory floods.145helper tests
+pass. See QCPad TESTING for detailed scope and on-device qualification. Global
+metronome mode, Looper and broader library parity are not implied. No new cloud,
+firmware, studio audio/network or Pi filesystem repair work. DHCP stays running.
+
 ## Physical QC I/O and Mac0.4.3(8) — 2026-11-27
 
 Typed physicalIO/physicalIOSet adds only known port/field/unit combinations. Full

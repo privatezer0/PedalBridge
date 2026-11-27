@@ -7,7 +7,7 @@ from pyquadcortex.protocol import profiles,targets,values
 from pyquadcortex.protocol.support import Support
 from pyquadcortex.protocol.proto import ProductionAutomation_pb2 as pa
 from pedalbridge.qc_engine.model import normalize,catalog_view
-from pedalbridge.qc_engine import editor_features
+from pedalbridge.qc_engine import editor_features,advanced_features
 
 class MoveRejected(ValueError):
  pass
@@ -49,7 +49,7 @@ class Backend:
     self.selected=None
     self.q=self.connector(profile=profiles.QuadCortex41,support=Support.EXPERIMENTAL,before_handshake=self.prepare_transport,initial_file_listing=True)
     with self.lock:
-     self.edit_history=editor_features.History()
+     self.edit_history=editor_features.History();self.clipboard=None;self.calibration_session=None
      version=self.q.version();self.firmware=version.zenos_git_hash
      self.midi_settings=self.q.settings()
      if self.performance['mode'] is None:
@@ -58,6 +58,9 @@ class Backend:
        with self.event_lock:self.performance['mode']=int(mode.mode)
       except TimeoutError:pass
      if version.device_type!=pa.VersionMessage.QC or self.firmware != '4.1.1':raise RuntimeError('This firmware has not been checked for CortexPad. Editing is disabled.')
+     from pedalbridge.qc_engine.library_features import targeted_presets
+     import functools
+     self.q.list_presets=functools.partial(targeted_presets,self.q)
      p=self.q.read_current_preset();self.private.mkdir(parents=True,exist_ok=True,mode=0o700);self.private.chmod(0o700)
      stamp=str(time.time_ns());backup=self.private/('live-before-'+stamp+'.preset');backup.write_bytes(p.SerializeToString());backup.chmod(0o600)
      self.catalog=catalog_view(self.q.catalog);self.refresh(p)
@@ -79,7 +82,7 @@ class Backend:
   folder=folders.get(position.folder_key.rstrip('/'),{});name=next((e['name'] for e in folder.get('entries',[]) if e['index']==position.position),'')
   s=normalize(self.q,p,self.scene,name,position.position,position.folder_key);s.update(firmware=self.firmware,revision=self.revision+1,selected=self.selected,dirty=self.q.preset_dirty(timeout=5),directory=[f for f in folders.values() if '/presets' in f['key'].lower() or 'factory library' in f['name'].lower()])
   with self.event_lock:s.update(self.performance)
-  self.refreshed_at=time.monotonic();self.revision+=1;self.snapshot=s;self.preset=p
+  self.refreshed_at=time.monotonic();self.revision+=1;self.snapshot=s;self.preset=p;self.snapshot.update(advanced_features.decorate(self))
   if not getattr(self,"editing_feature",False):editor_features.history(self).sync(self)
   self.snapshot.update(editor_features.history(self).view())
  @staticmethod
@@ -133,7 +136,7 @@ class Backend:
     after=editor_features.fingerprint(self)
     atomic=action in editor_features.ATOMIC or action=='move' and b.get('row')==b.get('toRow')
     if atomic:h.record(before,after,action)
-    elif action in ('save','recall','globalEQSet','globalEQBypass','physicalIOSet') or action not in ('undo','redo') and before!=after:h.undo.clear();h.redo.clear();h.current=after
+    elif action in ('save','recall','globalEQSet','globalEQBypass','physicalIOSet','calibrationStart','calibrationSave') or action not in ('undo','redo') and before!=after:h.undo.clear();h.redo.clear();h.current=after
     scope=(self.snapshot.get('folder'),self.snapshot.get('position'))
     if h.scope!=scope:h.undo.clear();h.redo.clear();h.current=after;h.scope=scope
     if isinstance(result,dict) and 'rows' in result:result={**result,**h.view()};self.snapshot.update(h.view())
@@ -142,11 +145,11 @@ class Backend:
   with self.lock:
    if not self.snapshot.get('connected'):raise RuntimeError(self.snapshot.get('message','Quad Cortex is disconnected.'))
    action=b.get('action')
-   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO'}):
+   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState'}):
     context=b.get('context') or {};actual=self.q.loaded_position(timeout=5)
     if context.get('folder','').rstrip('/')!=actual.folder_key.rstrip('/') or context.get('position')!=actual.position:raise ValueError('The pedal changed presets. Refresh before editing.')
     self.position=actual;self.preset=self.q.read_current_preset(timeout=8)
-    if action in editor_features.ACTIONS-{'globalEQ','physicalIO'}:
+    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState'}:
      self.refresh(self.preset)
      if context.get('scene')!=self.scene:raise editor_features.FeatureRejected('The pedal changed scenes. Refresh before editing.')
 
