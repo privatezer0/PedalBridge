@@ -4,7 +4,7 @@ from pyquadcortex.protocol import values
 
 class FeatureRejected(ValueError):pass
 
-ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign','twoTrackState','twoTrackControl','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel','presetFileImport'}
+ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryCopy','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign','twoTrackState','twoTrackControl','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel','presetFileImport'}
 ATOMIC={'parameter','bypass','sceneMode','expression'}
 
 def fingerprint(engine):

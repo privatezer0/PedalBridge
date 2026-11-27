@@ -1,3 +1,41 @@
+## QC librarian copy/cross-setlist move — helper0.4.7(12)
+
+Typed libraryCopy reuses full native payload import after explicit saved-source
+recall, dirty-tone protection, exact source entry, empty/name destination checks
+and complete content/list/instrument confirmation. No raw filesystem API, no
+upstream recall/read_preset convenience method or silent metadata-losing Save As.
+Cross-setlist libraryMove preserves the loaded tone, rejects current loaded item,
+factory/occupied/duplicate destinations, sends one native MOVE, and verifies source
+and destination other-entry listings and moved instrument. Unknown outcomes block
+further writes through the existing adapter; no replay.93QCPad/179helper Python
+and full browser pass. Native own empty spares copy/open/move/return/full content
+and exact original tone/Looper runtime preservation passed.2Track stays disabled;
+empty-setlist deletion remains unqualified. See QCPad TESTING final iPad checkpoint.
+
+### Final iPad/install checkpoint — 2026-11-27
+
+Signed0.7.1(25) installed on the actual iPad Pro. Actual DOM controls through
+BLE/Pi/USB passed saved source copy/open, loaded-item Move protection, Favorites
+on/off restoration and empty-slot Move. Independent native readback confirmed the
+whole iPad copy fingerprint against the saved source with only its name changed,
+instrument1 preserved, then deleted ONLY the two exact own test entries. All other
+entries, original full live tone, original empty Favorites list and exact stopped
+Looper response were unchanged. No Looper transport writes were sent. The own
+empty test setlist remains; its deletion is still disabled/unqualified.
+
+Final normal launch connected/awake,1366×999 body matches viewport. Actual screenshot
+inspected: compact Scenes control fully contained in its header. Browser checks
+also assert74×26 bounds at1024×768 and1366×999. Source web/embedded engine bytes and
+changed Pi module hashes match; frozen Mac engine code matches source. Signed
+Mac0.4.7(12) startup smoke passes, not actual Mac QC USB hardware qualification.
+93QCPad/179helper Python and full browser suite pass. No physical-touch XCTest,
+TestFlight, cloud, studio audio/network/firmware or Pi repair claim. Isolated DHCP
+continues. Both Latest Version mirrors full SHA256-readback verified:
+
+- QCPad-iPad-0.7.1-build25-development.ipa: 22558988 bytes; `4892906e13c76c39465d238865b8d461c351d4c157090b33a927464f5c8cca57`.
+- PedalBridge-Mac-0.4.7.zip: 21678392 bytes; `a7e9640277dc08c5c249b9425cbc27ee4f3fe697857224b68f5127ba6dcb8f3d`.
+
+
 ## QC 2-Track follow-up — 2026-11-27
 
 Physical read-only native ModelRepo/XML, complete preset/position and exact Looper
