@@ -13,6 +13,8 @@ class LooperTests(unittest.TestCase):
    if action=='looperRecord':status.status.state=1 if status.status.state==5 else 5
    if action=='looperRecordRelease':status.status.state=1
    if action=='looperHalf':status.status.half_speed=int(not status.status.half_speed)
+   if action=='looperPunch':status.status.state=2 if status.status.state==10 else 10
+   if action=='looperPunchRelease':status.status.state=2
    if action=='looperDuplicate':status.sync_start_waiting=not status.sync_start_waiting
    if action=='looperPlay':status.status.state=1 if status.status.state in (2,9) else 2
   b=types.SimpleNamespace(preset=p,q=types.SimpleNamespace(looper=lambda timeout:status),midi=midi)
@@ -48,5 +50,7 @@ class LooperTests(unittest.TestCase):
   self.assertEqual(c,[])
  def test_duplicate_wait_is_confirmed_and_active_duplicate_can_stop(self):
   b,s,c=self.engine();s.status.loop_length=48000;s.status.state=2;self.assertTrue(self.send(b,'duplicate')['waiting']);self.assertFalse(self.send(b,'duplicate')['waiting']);s.status.state=9;self.assertEqual(lf.read(b)['label'],'Duplicating');self.assertEqual(self.send(b,'play')['state'],1)
+ def test_punch_in_out_and_momentary_release_confirm_native_state(self):
+  b,s,c=self.engine();s.status.loop_length=48000;s.status.state=2;self.assertTrue(self.send(b,'punch')['punch']);self.assertEqual(self.send(b,'punchRelease')['state'],2);self.assertEqual(c[-1],('looperPunchRelease',0))
  def test_read_signature_ignores_continuously_moving_progress(self):
   b,s,c=self.engine();before=lf.read(b)['signature'];s.status.progress=.5;self.assertEqual(lf.read(b)['signature'],before)

@@ -38,7 +38,7 @@ class Backend:
   # No blocking calls on the HID receive thread.
   if isinstance(m,pa.FileMessage) and m.folder.key:
    f=m.folder
-   entry=dict(key=f.key,name=f.name or f.key.split('/')[-1],factory=f.is_factory,entries=[dict(index=e.index,name=e.name,key=e.key) for e in f.files if e.name])
+   entry=dict(key=f.key,name=f.name or f.key.split('/')[-1],factory=f.is_factory,entries=[dict(index=e.index,name=e.name,key=e.key,instrument=int(e.instrument)) for e in f.files if e.name])
    with self.folder_lock:self.folders[f.key.rstrip('/')]=entry
   elif isinstance(m,pa.SceneMessage) and m.HasField('selected_scene'):self.scene=m.selected_scene;self.changed.set()
   elif isinstance(m,(pa.GridMessage,pa.RecallPresetMessage,pa.SetlistPositionMessage,pa.PresetDirtyMessage)):self.changed.set()
@@ -49,7 +49,7 @@ class Backend:
     self.selected=None
     self.q=self.connector(profile=profiles.QuadCortex41,support=Support.EXPERIMENTAL,before_handshake=self.prepare_transport,initial_file_listing=True)
     with self.lock:
-     self.edit_history=editor_features.History();self.clipboard=None;self.calibration_session=None
+     self.edit_history=editor_features.History();self.clipboard=None;self.calibration_session=None;self.file_stage=None
      version=self.q.version();self.firmware=version.zenos_git_hash
      self.midi_settings=self.q.settings()
      if self.performance['mode'] is None:
@@ -145,14 +145,17 @@ class Backend:
   with self.lock:
    if not self.snapshot.get('connected'):raise RuntimeError(self.snapshot.get('message','Quad Cortex is disconnected.'))
    action=b.get('action')
-   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary'}):
+   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}):
     context=b.get('context') or {};actual=self.q.loaded_position(timeout=5)
     if context.get('folder','').rstrip('/')!=actual.folder_key.rstrip('/') or context.get('position')!=actual.position:raise ValueError('The pedal changed presets. Refresh before editing.')
     self.position=actual;self.preset=self.q.read_current_preset(timeout=8)
-    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary'}:
+    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}:
      self.refresh(self.preset)
      if context.get('scene')!=self.scene:raise editor_features.FeatureRejected('The pedal changed scenes. Refresh before editing.')
 
+   if type(b.get('row')) is int and type(b.get('col')) is int and action not in ('remove','model','select'):
+    guarded=self.model_at(self.preset,b['row'],b['col'])
+    if guarded is not None and guarded.hash==27002:raise editor_features.FeatureRejected('This hidden 2-Track model is not supported on the current firmware. No control was sent.')
    if action in editor_features.ACTIONS:return editor_features.command(self,b)
    if action=='refresh':self.refresh();return self.snapshot
    if action=='select':self.selected={'row':int(b['row']),'col':int(b['col'])};self.snapshot={**self.snapshot,'selected':self.selected};return self.snapshot
@@ -278,7 +281,7 @@ class Backend:
   from google.protobuf.json_format import MessageToDict
   return MessageToDict(self.q.io_settings(),preserving_proto_field_name=True)
  def captures(self):
-  with self.lock:return [dict(name=e.name,key=e.key) for e in self.q.captures()]
+  with self.lock:return [dict(name=e.name,key=e.key,instrument=int(e.instrument)) for e in self.q.captures()]
  def stop(self):
   self.running=False;self.changed.set()
   if self.tuner_active:

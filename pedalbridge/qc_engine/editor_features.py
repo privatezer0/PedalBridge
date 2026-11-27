@@ -4,7 +4,7 @@ from pyquadcortex.protocol import values
 
 class FeatureRejected(ValueError):pass
 
-ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign'}
+ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign','twoTrackState','twoTrackControl','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel','presetFileImport'}
 ATOMIC={'parameter','bypass','sceneMode','expression'}
 
 def fingerprint(engine):
@@ -64,6 +64,9 @@ def scene_number(value):
 
 def command(engine,b):
  action=b['action']
+ from pedalbridge.qc_engine import two_track,preset_files
+ if action in two_track.ACTIONS:return two_track.command(engine,b)
+ if action in preset_files.ACTIONS:return preset_files.command(engine,b)
  from pedalbridge.qc_engine import ir_features
  if action in ir_features.ACTIONS:return ir_features.command(engine,b)
  from pedalbridge.qc_engine import looper_features

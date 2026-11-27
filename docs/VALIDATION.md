@@ -1,3 +1,36 @@
+## QC Punch / preset files — helper 0.4.6 (11)
+
+Named Punch toggle/release and measured state10→2 passed on a spare. Individual
+QCPad preset export/staging/preview/import passed complete native content/list/
+instrument readback and source restoration. File CREATE stores and opens the
+payload; empty-slot/name/unsaved guards and one-use tokens prevent silent overwrite
+or replay. No helper filesystem path or raw message API is exposed.
+
+Hidden 2-Track model27002 is NOT supported: parameter echoes passed but final
+runtime inspection found shared Looper X flags/buffer changing independently of
+those parameters. Catalog visibility is unchanged; legacy control requests and
+generic edits reject before hardware writes. Only read-only unavailable capability
+is exposed. See QCPad TESTING for final iPad/package qualification.
+No cloud, firmware, studio audio, network or Pi filesystem changes.
+
+### Final delivery qualification — 2026-11-27
+
+85 QCPad / 171 helper Python tests, full browser suite at both tablet sizes,
+and seven pure-Python protobuf file tests pass. Actual iPad24 Punch In/Out/Stop
+and complete file import/restore passed through BLE/Pi/USB. Final signed build24
+Files import delegate/SHA, native Share sheet and export chooser presentation pass;
+read-only 2-Track unavailable capability passes. Normal launch connected/awake,
+1366×999 body matches viewport,32 grid cells. Source/web bytes match the embedded
+bundle; deployed Pi module hashes and frozen Mac engine match final source.
+Own unsafe 2-Track prototype was deleted after fresh exact slot/name checks;
+other listings and complete original source remained unchanged. Runtime stopped,
+7,328frames/history5; One Shot/Half/Reverse off. External Files-provider delivery,
+AirDrop receipt and actual Mac USB hardware are not claimed. Signed Mac0.4.6(11)
+startup smoke passed. Both Latest Version mirrors fully SHA256-readback verified:
+
+- QCPad-iPad-0.7.0-build24-development.ipa: 22555702 bytes, `6aaed6e12c1194bd2fb45836a4bf7d2c364b81868f01abcddc0f31f27534f85f`.
+- PedalBridge-Mac-0.4.6.zip: 21674459 bytes, `99ec303efc9de7e1517e7dd5c4895d4e0476d447f3534c25bc295cc9618df5fb`.
+
 ### Final iPad/Pi qualification — 2026-11-27
 
 Installed QCPad0.6.1(23) actual DOM-handler/BLE→Pi→QC Play/Stop, Half Speed restore,
