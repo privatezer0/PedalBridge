@@ -9,7 +9,9 @@ delete passed. Empty-setlist delete unconfirmed and preflight rejected. Capture
 clipboard paste blocked pending first-save qualification. Calibration only absent
 pedal/simulated full-sweep tests; actual expression travel remains unqualified.
 Targeted native folder reads avoid repeated whole-directory floods.145helper tests
-pass. See QCPad TESTING for detailed scope and on-device qualification. Global
+pass. Actual iPad22 Scene bypass/clipboard paste and local-panel reads passed over
+BLE→Pi→QC; independent full spare readback matched. Pi source hashes match, signed
+Mac0.4.4(9) startup smoke passed; actual Mac USB is not claimed. See QCPad TESTING for detailed scope and on-device qualification. Global
 metronome mode, Looper and broader library parity are not implied. No new cloud,
 firmware, studio audio/network or Pi filesystem repair work. DHCP stays running.
 
