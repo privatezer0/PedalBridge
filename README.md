@@ -1,3 +1,54 @@
+## PedalBridge 0.4.9 (14) / QCPad 0.9.0 (27) — existing Capture library tools
+
+**No capture recording or Cortex Cloud integration.** Browse the captures already
+on the pedal from Local Librarian → Neural Captures or the selected Capture model
+browser. Search names/authors; filter V1/V2, instrument and read-only/user entries.
+Results are bounded to 48 rows per page rather than returning thousands over BLE.
+User-folder key-only references are joined to the root catalog for names/details,
+without rewriting their native reference records. The separate typed capture reader fixes the old preset-only 256-slot reader and
+the old string argument passed to `set_capture`.
+
+Browse native Capture folders, create folders inside My Captures, copy existing
+capture references to user folders and move references between user folders.
+Native numeric folder IDs are validated by their freshly read ancestry: IR and
+Capture folders share the same ID namespace, so type 2 alone proves nothing.
+Factory folders are never moved or modified. Exact fresh key/name identities,
+duplicate destinations and complete metadata sets (excluding folder-local index)
+are checked. No capture audio is recorded, uploaded, overwritten or deleted.
+Moves change native folder membership, not the audio/model data used by presets.
+
+Load an existing capture into an empty cell or a matching V1/V2 Capture block.
+Occupied effects and other Capture versions are protected. Native loading resets
+controls, even when a complete model is rewritten with the same file reference.
+Load that reference once, then restore numeric/Scene/EXP data and bypass using an
+indexed partial model with no hash/reference. Confirm the complete resulting
+model and all other models/bypass; an uncertain write is never replayed.
+
+**IR import/export remains unavailable.** The library on this unit is empty.
+Four bounded synthetic import probes (WAV shapes, the desktop's apparent raw
+float stage and a root-library target) did not create a confirmed IR. No existing IR/capture file was
+replaced or removed. Inspection of the installed Cortex Control 4.1.0 and upstream
+protocol notes is research, not successful transfer qualification. Do not enable
+an Import/Export button or call a metadata manifest an exported IR. Native IR
+browsing/assignment remains as before, with assignment hardware qualification
+still pending actual loadable IR content. 2-Track remains disabled.
+
+Native CorOS 4.1.1/Pi checks: new empty preset only; V1 and V2 add/change, non-default
+controls and complete Scene bypass preserved; new user folder and native reference
+copy/move/return confirmed. Original My Captures metadata and all 2,063 root records
+are protected; the full original tone and stopped 7,328-frame Looper X state/history
+are restored/read back independently. No global audio/routing changes.
+114 QCPad and 200 helper Python tests plus the complete two-size browser suite pass.
+Actual iPad Pro build 27 DEBUG DOM/API checks over BLE→Pi→USB pass: existing V1
+load/visible control preservation; native My Captures browser; copied-reference
+move there/back; 1366 px layout with no horizontal overflow. These are actual device
+API/DOM checks, not a physical finger gesture test. Native V2 qualification is
+separately recorded above. Foreground screen-awake policy remains enabled.
+Independent final readback confirmed all original Capture records and saved
+preset listings, original live tone, stopped Looper runtime/history and Favorites.
+Only the new spare and three generated test folders/references were removed.
+Direct iPad USB and Mac QC USB hardware are not newly qualified by this work.
+
 PedalBridge0.4.3(8) includes QCPad's checked edit history, scene/expression controls,
 row gate/output/splitter/mixer editing, Global EQ and physical I/O controls. Actual hardware qualification
 uses the Pi USB route; Mac packaging is signed and startup-checked, with hardware

@@ -15,7 +15,7 @@ class MoveRejected(ValueError):
 class Backend:
  def __init__(self,private,connector=None,trace_enabled=False):
   self.trace_enabled=trace_enabled
-  self.mode_revision=0;self.refreshed_at=0;self.frame_counts=collections.Counter();self.frame_events=collections.deque(maxlen=128);self.performance={"mode":None,"gigView":None,"tuner":None};self.events=collections.deque(maxlen=96);self.event_lock=threading.Lock();self.connector=connector or protocol.connect;self.private=private;self.lock=threading.RLock();self.snapshot={'connected':False,'transport':'bridge','message':'Connecting to Quad Cortex over USB…','rows':[]};self.q=None;self.catalog=[];self.folders={};self.folder_lock=threading.Lock();self.position=None;self.scene=0;self.changed=threading.Event();self.selected=None;self.revision=0;self.running=True;self.tuner_active=False
+  self.mode_revision=0;self.refreshed_at=0;self.frame_counts=collections.Counter();self.frame_events=collections.deque(maxlen=128);self.performance={"mode":None,"gigView":None,"tuner":None};self.events=collections.deque(maxlen=96);self.event_lock=threading.Lock();self.connector=connector or protocol.connect;self.private=private;self.lock=threading.RLock();self.snapshot={'connected':False,'transport':'bridge','message':'Connecting to Quad Cortex over USB…','rows':[]};self.q=None;self.catalog=[];self.folders={};self.capture_folders={};self.folder_lock=threading.Lock();self.position=None;self.scene=0;self.changed=threading.Event();self.selected=None;self.revision=0;self.running=True;self.tuner_active=False
   self.worker=threading.Thread(target=self.run,daemon=True);self.worker.start()
  def prepare_transport(self,transport):transport.add_listener(self.listen)
  def observe_frame(self,frame):
@@ -38,6 +38,9 @@ class Backend:
   # No blocking calls on the HID receive thread.
   if isinstance(m,pa.FileMessage) and m.folder.key:
    f=m.folder
+   if not f.is_cloud:
+    copy=pa.FolderInfo();copy.CopyFrom(f);del copy.files[:]
+    with self.folder_lock:self.capture_folders[f.key]=copy
    entry=dict(key=f.key,name=f.name or f.key.split('/')[-1],factory=f.is_factory,entries=[dict(index=e.index,name=e.name,key=e.key,instrument=int(e.instrument)) for e in f.files if e.name])
    with self.folder_lock:self.folders[f.key.rstrip('/')]=entry
   elif isinstance(m,pa.SceneMessage) and m.HasField('selected_scene'):self.scene=m.selected_scene;self.changed.set()
@@ -46,10 +49,10 @@ class Backend:
   while self.running:
    try:
     with self.event_lock:self.performance={'mode':None,'gigView':None,'tuner':None};self.mode_revision=0
-    self.selected=None
+    self.selected=None;self.capture_folders={};self.capture_folder_scan_at=-1000
     self.q=self.connector(profile=profiles.QuadCortex41,support=Support.EXPERIMENTAL,before_handshake=self.prepare_transport,initial_file_listing=True)
     with self.lock:
-     self.edit_history=editor_features.History();self.clipboard=None;self.calibration_session=None;self.file_stage=None;self.library_batch=None
+     self.edit_history=editor_features.History();self.clipboard=None;self.calibration_session=None;self.file_stage=None;self.library_batch=None;self.capture_cache=None
      version=self.q.version();self.firmware=version.zenos_git_hash
      self.midi_settings=self.q.settings()
      if self.performance['mode'] is None:
@@ -145,11 +148,11 @@ class Backend:
   with self.lock:
    if not self.snapshot.get('connected'):raise RuntimeError(self.snapshot.get('message','Quad Cortex is disconnected.'))
    action=b.get('action')
-   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}):
+   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','captureLibrary','captureFolders','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}):
     context=b.get('context') or {};actual=self.q.loaded_position(timeout=5)
     if context.get('folder','').rstrip('/')!=actual.folder_key.rstrip('/') or context.get('position')!=actual.position:raise ValueError('The pedal changed presets. Refresh before editing.')
     self.position=actual;self.preset=self.q.read_current_preset(timeout=8)
-    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}:
+    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','captureLibrary','captureFolders','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}:
      self.refresh(self.preset)
      if context.get('scene')!=self.scene:raise editor_features.FeatureRejected('The pedal changed scenes. Refresh before editing.')
 
@@ -221,9 +224,10 @@ class Backend:
     self.selected={'row':to_row,'col':to_col};self.snapshot={**self.snapshot,'selected':self.selected};return self.snapshot
    elif action=='assign':self.q.set_stomp_assignment(self.cell(b),int(b['switch']))
    elif action=='capture':
-    cell=self.cell(b)
-    if cell.model_id not in [14000,14001,14002,14003]:self.q.set_block(targets.Block(cell.row,cell.column,14000));cell=targets.Block(cell.row,cell.column,14000)
-    self.q.set_capture(cell,str(b['key']))
+    from pedalbridge.qc_engine.capture_library import command as assign_capture,records
+    entry=next((e for e in records(self,True).files if e.key==b.get('key')),None)
+    if entry is None:raise editor_features.FeatureRejected('Capture changed. Refresh the library.')
+    return assign_capture(self,{**b,'action':'captureAssign','name':entry.name})
    elif action=='recall':
     key=str(b['folder']);position=int(b['position'])
     folder=self.folders.get(key.rstrip('/'))
@@ -281,7 +285,8 @@ class Backend:
   from google.protobuf.json_format import MessageToDict
   return MessageToDict(self.q.io_settings(),preserving_proto_field_name=True)
  def captures(self):
-  with self.lock:return [dict(name=e.name,key=e.key,instrument=int(e.instrument)) for e in self.q.captures()]
+  from pedalbridge.qc_engine.capture_library import library
+  with self.lock:return library(self,{})['entries']
  def stop(self):
   self.running=False;self.changed.set()
   if self.tuner_active:
