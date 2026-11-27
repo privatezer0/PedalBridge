@@ -30,6 +30,7 @@ def confirm(engine,key,test,message):
   time.sleep(.1)
 
 def command(engine,b):
+ if b['action'] in ('librarySpecial','libraryLocate','libraryFavorite'):return extended(engine,b)
  action=b['action'];key=b.get('folder',engine.snapshot.get('folder'))
  if action=='libraryBrowse':return listing(engine,key)
  if action=='libraryCreate':
@@ -62,3 +63,35 @@ def command(engine,b):
    expected=dict(old);expected.pop(index);engine.q.delete_preset(key,source)
    return confirm(engine,key,lambda items:record(items)==expected,'Preset deletion was not confirmed.')
   raise FeatureRejected('Unsupported librarian action.')
+
+def specials(engine,kind):
+ if kind not in ('favorites','recents'):raise FeatureRejected('Choose Favorites or Recents.')
+ if kind=='favorites':items=engine.q.favorites(timeout=6,attempts=2)
+ else:
+  request_id=engine.q._t.next_request_id();msg=pa.RecentsFavoritesMessage(action=pa.MessageAction.READ,request_id=request_id)
+  reply=engine.q._t.await_broadcast(pa.RecentsFavoritesMessage,lambda:engine.q._t.send(msg),timeout=6,match=lambda m:m.HasField('request_id') and m.request_id==request_id);items=reply.items
+ return dict(kind=kind,entries=[dict(name=e.name,folder=e.folder_key,folderName=e.folder_name,factory=e.is_factory) for e in items if e.name and e.folder_key])
+
+def extended(engine,b):
+ action=b['action']
+ if action=='librarySpecial':return specials(engine,b.get('kind'))
+ if action=='libraryLocate':
+  key=b.get('folder');folder(engine,key);items=[e for e in entries(engine,key) if e.name and e.name==b.get('name')]
+  if len(items)!=1:raise FeatureRejected('Preset is missing or its name is ambiguous. Select its exact slot in the setlist.')
+  return dict(folder=key,index=items[0].index)
+ if action=='libraryFavorite':
+  key=b.get('folder');f=folder(engine,key);index=b.get('index');name=b.get('name');favorite=b.get('favorite')
+  if type(index) is not int or not 0<=index<256 or type(favorite) is not bool:raise FeatureRejected('Choose an exact preset and favorite state.')
+  p=next((e for e in entries(engine,key) if e.index==index and e.name==name and e.name),None)
+  if p is None:raise FeatureRejected('Preset changed. Refresh the librarian.')
+  existing=specials(engine,'favorites')
+  if any(e['name']==name and e['folder'].rstrip('/')==key.rstrip('/') for e in existing['entries'])==favorite:return existing
+  from types import SimpleNamespace
+  native=SimpleNamespace(name=p.name,folder_key=f['key'],folder_name=f['name'],is_factory=bool(f.get('factory')))
+  (engine.q.add_favorite if favorite else engine.q.remove_favorite)(native,verify=True,timeout=4)
+  result=specials(engine,'favorites');found=any(e['name']==name and e['folder'].rstrip('/')==key.rstrip('/') for e in result['entries'])
+  if found!=favorite:raise RuntimeError('Favorite change was not confirmed. Nothing was retried.')
+  return result
+ raise FeatureRejected('Unsupported library extension.')
+
+ACTIONS.update({'librarySpecial','libraryLocate','libraryFavorite'})

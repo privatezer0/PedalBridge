@@ -1,3 +1,31 @@
+### Final iPad/Pi qualification — 2026-11-27
+
+Installed QCPad0.6.1(23) actual DOM-handler/BLE→Pi→QC Play/Stop, Half Speed restore,
+Favorites add/remove/full original list, Recents and IR reads pass;1366/body1366.
+Independent native whole spare fingerprint/Favorites count0 and stopped runtime
+verified. Short own test loop still retained103808frames/history2, Half/Reverse/
+One Shot off; original empty-buffer restoration is NOT claimed. Both installer
+mirrors complete SHA verified (QCPad TESTING).75QCPad/161helper/full browser tests
+pass. Signed Mac0.4.5(10) smoke passes; no actual Mac USB hardware qualification.
+
+## QC Looper/local-library adapter — Mac0.4.5(10), 2026-11-27
+
+Typed looperState/looperControl, librarySpecial/libraryLocate/libraryFavorite and
+irLibrary/irAssign. Named finite MIDI table, exact QC USB ancestry, Linux output
+drain before close, native Looper readback with no write replay. Measured active
+Duplicate state9 and queued transition, independent progress versus command state.
+Three consecutive native Play/Stop cycles passed after drain. Real empty-buffer
+arm/cancel, short recording/playback/Reverse/Half/One Shot/Undo/Redo and Duplicate
+state checks passed. Exact source/context/preservation tests pass. Native Favorites
+add/remove restores original list; Recents/IR reads passed. Actual IR assignment
+unqualified: no loadable IR on unit. Punch/2-Track/clear/import/bulk remain separate.
+161helper tests pass; signed Mac startup smoke/package module inclusion checked,
+not actual Mac USB. See QCPad TESTING for final iPad control-path evidence. Full
+spare tone restored, but short own test loop remains STOPPED in volatile memory;
+its history did not clear on block removal/recall. No original owner loop existed.
+Do not power-cycle hardware or invent Clear. No studio audio/network, firmware,
+Pi filesystem repairs or TestFlight work. Isolated DHCP remains.
+
 ## QC local performance/library adapter — Mac0.4.4(9), 2026-11-27
 
 Typed blockScene, clipboard/copyBlock/pasteBlock, stompConfig/unassign,

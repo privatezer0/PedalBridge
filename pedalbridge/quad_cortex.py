@@ -6,9 +6,9 @@ from .qc_engine.editor_features import FeatureRejected
 from pyquadcortex import protocol
 from pyquadcortex.protocol import session,framing
 
-READS={'calibrationState','libraryBrowse','clipboard','copyBlock','performanceInfo','physicalIO','globalEQ','refresh','select','slots','midiSettings','io','tunerState'}
-WRITES={'calibrationStart','calibrationSave','libraryCreate','libraryDeleteFolder','libraryMove','libraryDelete','blockScene','pasteBlock','stompConfig','unassign','expressionBypass','tempoParameter','tempoBeat','physicalIOSet','globalEQSet','globalEQBypass','laneParameter','split','undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
-BLOCKS={'blockScene','pasteBlock','unassign','expressionBypass','sceneMode','expression','parameter','bypass','model','remove','move','assign','capture'}
+READS={'irLibrary','looperState','librarySpecial','libraryLocate','calibrationState','libraryBrowse','clipboard','copyBlock','performanceInfo','physicalIO','globalEQ','refresh','select','slots','midiSettings','io','tunerState'}
+WRITES={'irAssign','looperControl','libraryFavorite','calibrationStart','calibrationSave','libraryCreate','libraryDeleteFolder','libraryMove','libraryDelete','blockScene','pasteBlock','stompConfig','unassign','expressionBypass','tempoParameter','tempoBeat','physicalIOSet','globalEQSet','globalEQBypass','laneParameter','split','undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
+BLOCKS={'irAssign','looperControl','blockScene','pasteBlock','unassign','expressionBypass','sceneMode','expression','parameter','bypass','model','remove','move','assign','capture'}
 EDITOR_DESCRIPTOR_SHA256='a740de15de7f1e690f28fce919d4cff7a3275c3d93e9424d4dd126aa59ea86cb'
 
 def linux_editor_node(device,sysroot=Path('/sys')):
@@ -156,7 +156,8 @@ class QuadCortex:
                     except OSError:pass
                 raise ValueError('Quad Cortex did not confirm the operation. Nothing was retried. Use Refresh before editing again.') from None
     def midi(self,action,value=1):
-        if action not in ('tuner','tap') or type(value) is not int or value not in (0,1) :raise RuntimeError('Quad Cortex performance MIDI helper unavailable')
+        from .qc_midi_controls import control
+        control(action,value)
         found=candidates()
         if len(found)!=1 or physical_key(found[0])!=self.physical:raise RuntimeError('Quad Cortex USB identity changed')
         settings=self.backend.q.settings();channel=settings.midi_channel

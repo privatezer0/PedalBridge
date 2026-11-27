@@ -4,7 +4,7 @@ from pyquadcortex.protocol import values
 
 class FeatureRejected(ValueError):pass
 
-ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryDelete','calibrationState','calibrationStart','calibrationSave'}
+ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign'}
 ATOMIC={'parameter','bypass','sceneMode','expression'}
 
 def fingerprint(engine):
@@ -64,6 +64,10 @@ def scene_number(value):
 
 def command(engine,b):
  action=b['action']
+ from pedalbridge.qc_engine import ir_features
+ if action in ir_features.ACTIONS:return ir_features.command(engine,b)
+ from pedalbridge.qc_engine import looper_features
+ if action in looper_features.ACTIONS:return looper_features.command(engine,b)
  from pedalbridge.qc_engine import calibration
  if action in calibration.ACTIONS:return calibration.command(engine,b)
  from pedalbridge.qc_engine import library_features

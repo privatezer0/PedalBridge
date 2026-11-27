@@ -145,11 +145,11 @@ class Backend:
   with self.lock:
    if not self.snapshot.get('connected'):raise RuntimeError(self.snapshot.get('message','Quad Cortex is disconnected.'))
    action=b.get('action')
-   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState'}):
+   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary'}):
     context=b.get('context') or {};actual=self.q.loaded_position(timeout=5)
     if context.get('folder','').rstrip('/')!=actual.folder_key.rstrip('/') or context.get('position')!=actual.position:raise ValueError('The pedal changed presets. Refresh before editing.')
     self.position=actual;self.preset=self.q.read_current_preset(timeout=8)
-    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState'}:
+    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary'}:
      self.refresh(self.preset)
      if context.get('scene')!=self.scene:raise editor_features.FeatureRejected('The pedal changed scenes. Refresh before editing.')
 
