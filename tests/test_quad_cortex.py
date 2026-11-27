@@ -146,3 +146,47 @@ class LinuxHIDBoundary(unittest.TestCase):
    write.assert_not_called()
    with self.assertRaises(OSError):h.write(bytes([2])+bytes(128))
    self.assertEqual(write.call_count,1);h.close();h.close()
+
+class MoveTransactions(unittest.TestCase):
+ def engine(self,full=False):
+  from pedalbridge.qc_engine.backend import Backend
+  from pyquadcortex.protocol.proto import Preset_pb2 as bp
+  b=Backend.__new__(Backend);b.lock=threading.RLock();b.snapshot={'connected':True};b.preset=bp.BinaryPreset()
+  for r in range(4):
+   row=b.preset.chains.add();row.row=r
+   for c in range(8):
+    m=row.models.add();m.column=c
+    if r==0 and (c in (0,1) or full):m.hash=100+c;m.params.add().param_values.add().float_value=c/10
+  for col in (0,1):
+   assignment=b.preset.stomp_mode_assignments.add();assignment.row=0;assignment.column=col;assignment.stomp_index=col+2
+  b.calls=[]
+  def move(start,end):
+   self.assertFalse(Backend.model_at(b.preset,end.row,end.column).hash,'Never drop onto an occupied slot')
+   b.calls.append((start.row,start.column,end.row,end.column))
+   source=Backend.model_at(b.preset,start.row,start.column);target=Backend.model_at(b.preset,end.row,end.column)
+   target.CopyFrom(source);target.column=end.column;source.Clear();source.column=start.column
+   for assignment in b.preset.stomp_mode_assignments:
+    if (assignment.row,assignment.column)==(start.row,start.column):assignment.row=end.row;assignment.column=end.column
+  b.q=types.SimpleNamespace(move_block=move);b.refresh=lambda:None
+  return b
+ def test_occupied_swap_preserves_parameters_and_both_models(self):
+  b=self.engine();before=b.model_signatures(b.preset)
+  b.command(dict(action='move',row=0,col=0,toRow=0,toCol=1),fresh_context=True)
+  self.assertEqual(len(b.calls),3);self.assertEqual(b.model_at(b.preset,0,1).hash,100);self.assertEqual(b.model_at(b.preset,0,0).hash,101);self.assertEqual(before,b.model_signatures(b.preset))
+ def test_empty_move_needs_one_native_command(self):
+  b=self.engine();b.command(dict(action='move',row=0,col=0,toRow=0,toCol=5),fresh_context=True)
+  self.assertEqual(b.calls,[(0,0,0,5)])
+ def test_full_lane_swap_rejected_before_any_write(self):
+  b=self.engine(full=True);before=b.preset.SerializeToString()
+  with self.assertRaisesRegex(ValueError,'full'):b.command(dict(action='move',row=0,col=0,toRow=0,toCol=1),fresh_context=True)
+  self.assertEqual(b.calls,[]);self.assertEqual(before,b.preset.SerializeToString())
+ def test_unconfirmed_first_step_is_never_retried_or_followed_by_second(self):
+  b=self.engine();b.q.move_block=lambda *args:b.calls.append(args)
+  with patch('pedalbridge.qc_engine.backend.time.monotonic',side_effect=[0,3]):
+   with self.assertRaisesRegex(RuntimeError,'not be confirmed'):b.command(dict(action='move',row=0,col=0,toRow=0,toCol=1),fresh_context=True)
+  self.assertEqual(len(b.calls),1)
+ def test_blocked_snapshot_is_exposed_and_refresh_clears_it(self):
+  q=QuadCortex.__new__(QuadCortex);q.blocked=True;q.valid=lambda *args:None
+  q.backend=types.SimpleNamespace(lock=threading.RLock(),refreshed_at=10**20,snapshot={'connected':True,'rows':[]},command=lambda body:{'connected':True,'rows':[]})
+  self.assertTrue(q.request('state',{},'','')['writesBlocked'])
+  self.assertFalse(q.request('command',{'action':'refresh'},'','')['writesBlocked']);self.assertFalse(q.blocked)

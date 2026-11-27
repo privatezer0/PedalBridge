@@ -1,7 +1,7 @@
 """Quad Cortex USB editor adapter. One physical HID target; no raw network USB API."""
 import asyncio,hashlib,json,secrets,threading,time,subprocess,platform
 from pathlib import Path
-from .qc_engine.backend import Backend
+from .qc_engine.backend import Backend,MoveRejected
 from pyquadcortex import protocol
 from pyquadcortex.protocol import session,framing
 
@@ -122,13 +122,13 @@ class QuadCortex:
             self.valid(device,generation)
             if action=='state':
                 if time.monotonic()-b.refreshed_at>.2:b.refresh()
-                return b.snapshot
+                return {**b.snapshot,'writesBlocked':self.blocked}
             if action=='catalog':return b.catalog
             if action=='captures':return b.captures()
             if action!='command' or not isinstance(body,dict) or body.get('action') not in READS|WRITES:raise ValueError('Unsupported QCPad operation')
             op=body['action']
             if op=='refresh':
-                result=b.command(body);self.blocked=False;return result
+                result=b.command(body);self.blocked=False;return {**result,'writesBlocked':False}
             if op in WRITES:
                 if self.blocked and not (op=='tuner' and body.get('shown') is False):raise ValueError('An earlier edit is unconfirmed. Use Refresh and review the pedal before editing again.')
                 fresh=candidates()
@@ -140,9 +140,18 @@ class QuadCortex:
                 if not (op=='tuner' and body.get('shown') is False):self.validate_context(body)
                 b.private.mkdir(parents=True,exist_ok=True,mode=0o700)
                 data=b.preset.SerializeToString();path=b.private/('before-edit-'+str(time.time_ns())+'.preset');path.write_bytes(data);path.chmod(0o600)
-            try:return b.command(body,fresh_context=op in WRITES)
-            except Exception:
-                if op in WRITES:self.blocked=True
+            try:
+                result=b.command(body,fresh_context=op in WRITES)
+                return {**result,'writesBlocked':self.blocked} if isinstance(result,dict) and 'rows' in result else result
+            except MoveRejected:
+                raise
+            except Exception as error:
+                if op in WRITES:
+                    self.blocked=True
+                    # Private diagnostic: never include the request, token or preset.
+                    from .security import private_write
+                    try:private_write(b.private/'last-operation-error.json',json.dumps({'action':op,'type':type(error).__name__,'message':str(error)[:500],'time':time.time()}).encode())
+                    except OSError:pass
                 raise ValueError('Quad Cortex did not confirm the operation. Nothing was retried. Use Refresh before editing again.') from None
     def midi(self,action,value=1):
         if action not in ('tuner','tap') or type(value) is not int or value not in (0,1) :raise RuntimeError('Quad Cortex performance MIDI helper unavailable')

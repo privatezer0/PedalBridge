@@ -8,6 +8,9 @@ from pyquadcortex.protocol.support import Support
 from pyquadcortex.protocol.proto import ProductionAutomation_pb2 as pa
 from pedalbridge.qc_engine.model import normalize,catalog_view
 
+class MoveRejected(ValueError):
+ pass
+
 class Backend:
  def __init__(self,private,connector=None,trace_enabled=False):
   self.trace_enabled=trace_enabled
@@ -146,13 +149,34 @@ class Backend:
    elif action=='move':
     to_row=b.get('toRow');to_col=b.get('toCol')
     if type(to_row) is not int or type(to_col) is not int or not 0<=to_row<4 or not 0<=to_col<8:raise ValueError('Invalid move destination.')
-    before_models=self.model_signatures(self.preset);source_signature=self.model_signature(self.model_at(self.preset,int(b['row']),int(b['col'])));self.q.move_block(self.cell(b),targets.Block(to_row,to_col))
-    deadline=time.monotonic()+2
-    while True:
-     self.refresh();target=self.model_at(self.preset,to_row,to_col)
-     if target is not None and self.model_signature(target)==source_signature and self.model_signatures(self.preset)==before_models:break
-     if time.monotonic()>=deadline:raise RuntimeError('Block move could not be confirmed; no move was retried or saved.')
-     time.sleep(.05)
+    source=self.cell(b);destination=targets.Block(to_row,to_col)
+    if (source.row,source.column)==(to_row,to_col):return self.snapshot
+    source_model=self.model_at(self.preset,source.row,source.column)
+    if source_model is None or not source_model.hash:raise ValueError('Choose an occupied source block.')
+    before_models=self.model_signatures(self.preset)
+    target=self.model_at(self.preset,to_row,to_col)
+    moves=[(source,destination)]
+    if target is not None and target.hash:
+     # A native drop replaces an occupied destination. Never send that drop.
+     # Park the destination on an empty cell in an already involved lane, then
+     # move both effects. Do not create an unrelated parallel signal path.
+     rows=list(dict.fromkeys([to_row,source.row]))
+     scratch=next((targets.Block(row,col) for row in rows for col in range(8)
+       if (row,col)!=(source.row,source.column) and
+       not getattr(self.model_at(self.preset,row,col),'hash',0)),None)
+     if scratch is None:raise MoveRejected('Both signal rows are full. Move to an empty slot first; no effects were changed.')
+     moves=[(destination,scratch),(source,destination),(scratch,source)]
+    expected_stomps=sorted((v.row,v.column,v.footswitch) for v in protocol.stomp_assignments(self.preset))
+    for start,end in moves:
+     expected_stomps=sorted((end.row,end.column,v) if (r,c)==(start.row,start.column) else (r,c,v) for r,c,v in expected_stomps)
+     signature=self.model_signature(self.model_at(self.preset,start.row,start.column))
+     self.q.move_block(start,end)
+     deadline=time.monotonic()+2
+     while True:
+      self.refresh();moved=self.model_at(self.preset,end.row,end.column);vacated=self.model_at(self.preset,start.row,start.column)
+      if moved is not None and self.model_signature(moved)==signature and not getattr(vacated,'hash',0) and self.model_signatures(self.preset)==before_models and sorted((v.row,v.column,v.footswitch) for v in protocol.stomp_assignments(self.preset))==expected_stomps:break
+      if time.monotonic()>=deadline:raise RuntimeError('Block move could not be confirmed; no move was retried or saved.')
+      time.sleep(.05)
     self.selected={'row':to_row,'col':to_col};self.snapshot={**self.snapshot,'selected':self.selected};return self.snapshot
    elif action=='assign':self.q.set_stomp_assignment(self.cell(b),int(b['switch']))
    elif action=='capture':

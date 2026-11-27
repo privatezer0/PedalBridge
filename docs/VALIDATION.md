@@ -1,3 +1,43 @@
+# QCPad move correction / Pi service — occupied-block move correction, 2026-11-26
+
+Owner clarified iPad dragging did not change the pedal. Actual Pi/CorOS4.1.1
+qualification found native GridMove drops REPLACE an occupied destination; the
+previous optimistic UI showed a swap. Model preservation caught the deletion only
+after the write and blocked later edits, while the app still showed USB connected.
+Two opposite moves in one frame also delete a model; drop=False does not commit.
+
+Occupied moves now park the destination in an empty cell in one of the two involved
+lanes, move source to destination, then move the parked effect to the source. Every
+step requires native readback of the exact model/parameter multiset, destination,
+vacated source and expected stomp assignments. Stop at the first uncertain step;
+never retry or automatically save. If both involved lanes are full, reject BEFORE
+any native write rather than creating an unrelated parallel path or replacing an
+effect. Empty destinations use one native move. Native iPad engine shares the fix,
+but direct physical iPad USB editing remains unqualified.
+
+PedalBridge state exposes writesBlocked. QCPad displays Refresh required, rejects
+further mutations, keeps read-only selection/Refresh and tuner-off available, and
+adds Refresh in Gig View. Successful read-only Refresh clears the blocked state.
+Private diagnostics are bounded and cannot mask the original error on storage I/O.
+
+Actual tests: new verified empty 32F “QCPad Move Check”; empty and occupied same-row,
+cross-row-empty and cross-row-occupied moves confirmed. Each test restored only this
+new saved spare. Guarded swap preserved full model/parameter data and stomp mappings.
+An earlier occupied replacement had removed one effect from the owner's live
+unsaved tone. Recovered its exact parameters from the automatic pre-error backup,
+restored original grid/stomp mappings, verified routing, saved into NEW empty 32E
+“QCPad Recovered Tone”, and independently reloaded/verified all14 effects. Original
+saved owner presets were never overwritten. 32F preserves the 13-effect debugging-
+start tone; recovered32E is selected at delivery. Private native backups stay off Git.
+
+Installed 0.4.2(17) on M1 iPad Pro. Actual BLE→Pi→QC USB connection and32-cell screen
+passed; unchanged idle polling remains compact. Browser tests cover real drag
+callbacks/optimistic rollback and blocked-write UI with held synthetic replies.
+99 helper Python tests,11 QCPad Python tests, full browser suite, signed build and
+bundle validation passed. Two installer mirrors passed complete SHA256 readback.
+No TestFlight upload. PedalBridge Mac source has the fix; this session deployed and
+qualified the Pi service, not a newly packaged Mac app.
+
 # PedalBridge0.4.1(6) / owner appliance — November26,2026
 
 -89 Python tests pass. Added Matrix-only Hybrid lease ownership, refusal of native
