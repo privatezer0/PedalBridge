@@ -1,3 +1,13 @@
+## QC occupied moves — 2026-11-27
+
+Same-row swaps use one native mixed-drop GridMove frame (dragged=True,
+displaced=False), confirmed against both endpoint signatures, the full model-data
+multiset and expected stomp assignments. This supports full rows without scratch
+cells or effect recreation. Cross-row exchanges retain the qualified temporary-cell
+sequence; both full different rows reject before any write. Never substitute two
+True drops or replay an unconfirmed exchange. See docs/VALIDATION.md for actual
+CorOS4.1.1/iPad/Pi qualification and the separately gated physical spare test.
+
 ## Hybrid and Full PedalBridge — 0.4.1
 
 Full PedalBridge retains the existing single editor lease with commands/updates.

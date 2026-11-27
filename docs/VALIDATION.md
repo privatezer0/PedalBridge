@@ -1,3 +1,52 @@
+# QCPad 0.4.3 (18) — full-row native exchanges, 2026-11-27
+
+Owner asked to rearrange a full row without losing effects/settings. The former
+empty-cell workaround is superseded WITHIN a row. CorOS4.1.1 accepts one GridMove
+frame containing source→destination is_drop=True and destination→source
+is_drop=False. Both elements marked True destructively replace a destination;
+both False do not commit. Mixed-drop exchange preserves the existing native
+models: no recreation, temporary cell, DSP allocation, or parameter rewrite.
+
+After one send, require both endpoint signatures, the full normalized model-data
+multiset and expected stomp assignments to match readback. Signatures include all
+scene values, expression assignments/ranges, bypass data, capture/IR strings and
+model flags; dynamic options compare stable selected meaning. No uncertain write
+is retried. The iPad still shows the pending swap immediately. Same method is in
+the embedded native engine, whose physical direct-iPad USB qualification remains
+pending.
+
+Important boundary: firmware's mixed-drop exchange is row-local. Across different
+rows, the mixed-drop pair was a no-op; two True drops were destructive on the
+NEW test spare and immediately restored from its saved copy. Retain the previously
+qualified cross-row temporary-cell algorithm. Crossing two different full rows
+still requires an empty cell and is rejected before any write; do not claim that
+cross-row limitation is solved by the same-row feature.
+
+Actual hardware: created a new verified empty “QCPad Full Row Test” copy of the
+starting live tone. All eight cells in row1 occupied. Native distant-end, amp/amp,
+and capture/other swaps preserved both endpoint parameters, all model data, stomp
+assignments and same-row routing. Test changes restored only this saved new spare;
+existing owner saved presets untouched. Physical iPad XCTest then dragged row1
+position1 onto occupied position8 over BLE→Pi→QC USB, waited for the helper's
+confirmed command reply, dragged back and received the second confirmation. Both
+labels restored. A separate fresh native readback after stopping that iPad session
+verified ALL effect data, grid positions, stomps and routing against the saved
+starting snapshot; reloaded only the own spare to clear dirty test metadata.
+
+Automated validation:103 helper Python tests,19 QCPad Python tests (including
+same-model/different-settings swaps,32 occupied synthetic cells, scene/expression
+data, changed-settings rejection and one-send/no-replay), full browser suite and
+one actual iPad drag XCTest passed. XCTest is skipped unless the explicit
+QCPAD_SPARE_WRITE_TESTS=1 test environment is set, and refuses a different preset.
+The debug-only confirmation label exists only with --verify-spare-drag; normal
+launch has no diagnostic label. The first touch test stopped before writes because
+its spare-name assertion queried StaticText instead of the actual preset button;
+corrected selector and the fresh test passed. iPad initially required owner unlock.
+
+No TestFlight upload or new Mac helper installer. Pi service source deployed and
+hash checked; native direct iPad editing remains unqualified. Existing Pi storage
+history and isolated Mac DHCP unchanged; no audio/network configuration changes.
+
 # QCPad move correction / Pi service — occupied-block move correction, 2026-11-26
 
 Owner clarified iPad dragging did not change the pedal. Actual Pi/CorOS4.1.1

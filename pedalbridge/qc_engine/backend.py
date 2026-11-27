@@ -103,6 +103,14 @@ class Backend:
    for ci,model in enumerate(chain.models):
     if (model.column if model.HasField('column') else ci)==col:return model
   return None
+ def confirm_move(self,before_models,origin,destination,source_signature,target_signature,expected_stomps):
+  deadline=time.monotonic()+2
+  while True:
+   self.refresh();moved=self.model_at(self.preset,*destination);vacated=self.model_at(self.preset,*origin)
+   source_ok=(vacated is not None and self.model_signature(vacated)==target_signature) if target_signature else not getattr(vacated,'hash',0)
+   if moved is not None and self.model_signature(moved)==source_signature and source_ok and self.model_signatures(self.preset)==before_models and sorted((v.row,v.column,v.footswitch) for v in protocol.stomp_assignments(self.preset))==expected_stomps:return
+   if time.monotonic()>=deadline:raise RuntimeError('Block move could not be confirmed; no move was retried or saved.')
+   time.sleep(.05)
  def cell(self,b):
   row=int(b['row']);col=int(b['col'])
   if not 0<=row<4 or not 0<=col<8:raise ValueError('Invalid grid cell.')
@@ -154,29 +162,38 @@ class Backend:
     source_model=self.model_at(self.preset,source.row,source.column)
     if source_model is None or not source_model.hash:raise ValueError('Choose an occupied source block.')
     before_models=self.model_signatures(self.preset)
+    source_signature=self.model_signature(source_model)
     target=self.model_at(self.preset,to_row,to_col)
-    moves=[(source,destination)]
-    if target is not None and target.hash:
-     # A native drop replaces an occupied destination. Never send that drop.
-     # Park the destination on an empty cell in an already involved lane, then
-     # move both effects. Do not create an unrelated parallel signal path.
+    target_signature=self.model_signature(target) if target is not None and target.hash else None
+    origin=(source.row,source.column);destination_key=(to_row,to_col)
+    initial_stomps=sorted((v.row,v.column,v.footswitch) for v in protocol.stomp_assignments(self.preset))
+    if target_signature and source.row!=to_row:
+     # Firmware's mixed-drop exchange is row-local. Cross-row moves retain the
+     # independently qualified empty-cell sequence; never send a destructive pair.
      rows=list(dict.fromkeys([to_row,source.row]))
      scratch=next((targets.Block(row,col) for row in rows for col in range(8)
-       if (row,col)!=(source.row,source.column) and
-       not getattr(self.model_at(self.preset,row,col),'hash',0)),None)
-     if scratch is None:raise MoveRejected('Both signal rows are full. Move to an empty slot first; no effects were changed.')
-     moves=[(destination,scratch),(source,destination),(scratch,source)]
-    expected_stomps=sorted((v.row,v.column,v.footswitch) for v in protocol.stomp_assignments(self.preset))
-    for start,end in moves:
-     expected_stomps=sorted((end.row,end.column,v) if (r,c)==(start.row,start.column) else (r,c,v) for r,c,v in expected_stomps)
-     signature=self.model_signature(self.model_at(self.preset,start.row,start.column))
-     self.q.move_block(start,end)
-     deadline=time.monotonic()+2
-     while True:
-      self.refresh();moved=self.model_at(self.preset,end.row,end.column);vacated=self.model_at(self.preset,start.row,start.column)
-      if moved is not None and self.model_signature(moved)==signature and not getattr(vacated,'hash',0) and self.model_signatures(self.preset)==before_models and sorted((v.row,v.column,v.footswitch) for v in protocol.stomp_assignments(self.preset))==expected_stomps:break
-      if time.monotonic()>=deadline:raise RuntimeError('Block move could not be confirmed; no move was retried or saved.')
-      time.sleep(.05)
+       if (row,col)!=origin and not getattr(self.model_at(self.preset,row,col),'hash',0)),None)
+     if scratch is None:raise MoveRejected('Exchanging between two different full rows needs an empty slot. Swaps within a full row work directly; no effects were changed.')
+     expected_stomps=initial_stomps
+     for start,end in [(destination,scratch),(source,destination),(scratch,source)]:
+      expected_stomps=sorted((end.row,end.column,v) if (r,c)==(start.row,start.column) else (r,c,v) for r,c,v in expected_stomps)
+      signature=self.model_signature(self.model_at(self.preset,start.row,start.column))
+      self.q.move_block(start,end)
+      self.confirm_move(before_models,(start.row,start.column),(end.row,end.column),signature,None,expected_stomps)
+    else:
+     expected_stomps=sorted((to_row,to_col,v) if (r,c)==origin else
+       (source.row,source.column,v) if target_signature and (r,c)==destination_key else
+       (r,c,v) for r,c,v in initial_stomps)
+     if target_signature:
+      # Native row-local exchange: only the dragged element is a drop.
+      # Marking BOTH elements as drops replaces an effect. The displaced element
+      # must have is_drop=False in the SAME frame. No scratch cell or recreation.
+      message=pa.GridMoveMessage()
+      for start,end,drop in [(origin,destination_key,True),(destination_key,origin,False)]:
+       move=message.move.add();move.from_row,move.from_col=start;move.to_row,move.to_col=end;move.is_drop=drop
+      self.q._t.send(message)
+     else:self.q.move_block(source,destination)
+     self.confirm_move(before_models,origin,destination_key,source_signature,target_signature,expected_stomps)
     self.selected={'row':to_row,'col':to_col};self.snapshot={**self.snapshot,'selected':self.selected};return self.snapshot
    elif action=='assign':self.q.set_stomp_assignment(self.cell(b),int(b['switch']))
    elif action=='capture':
