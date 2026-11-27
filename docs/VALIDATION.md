@@ -1,3 +1,17 @@
+## QC 2-Track follow-up — 2026-11-27
+
+Physical read-only native ModelRepo/XML, complete preset/position and exact Looper
+runtime checks passed unchanged state. Hidden27002 remains unqualified; official
+current device list/manual only list Looper X. Current installed desktop4.1.0 has
+normal Looper transport strings and no named two-track route; absence is not proof.
+No further hidden-model/parameter/transport writes, test presets or global/audio
+changes. Added rejection regressions for generic hidden-block writes, visible
+model placement and file import; no new helper binary or native capability claim.
+See QCPad docs/TWO_TRACK_INVESTIGATION.md for primary sources and evidence limits.
+88QCPad/174helper Python tests pass.
+Validated QCPad0.7.0(24)/helper0.4.6(11) remain installed, bridge restarted after
+exclusive USB reads; exact own stopped loop runtime preserved7328frames/history5.
+
 ## QC Punch / preset files — helper 0.4.6 (11)
 
 Named Punch toggle/release and measured state10→2 passed on a spare. Individual
