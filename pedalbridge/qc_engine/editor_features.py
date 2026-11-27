@@ -4,7 +4,7 @@ from pyquadcortex.protocol import values
 
 class FeatureRejected(ValueError):pass
 
-ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryCopy','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign','twoTrackState','twoTrackControl','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel','presetFileImport'}
+ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryCopy','libraryRename','libraryBatchStep','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign','twoTrackState','twoTrackControl','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel','presetFileImport'}
 ATOMIC={'parameter','bypass','sceneMode','expression'}
 
 def fingerprint(engine):
@@ -64,6 +64,8 @@ def scene_number(value):
 
 def command(engine,b):
  action=b['action']
+ from pedalbridge.qc_engine import bulk_library
+ if action in bulk_library.ACTIONS:return bulk_library.command(engine,b)
  from pedalbridge.qc_engine import two_track,preset_files
  if action in two_track.ACTIONS:return two_track.command(engine,b)
  if action in preset_files.ACTIONS:return preset_files.command(engine,b)

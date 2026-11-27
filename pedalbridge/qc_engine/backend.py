@@ -49,7 +49,7 @@ class Backend:
     self.selected=None
     self.q=self.connector(profile=profiles.QuadCortex41,support=Support.EXPERIMENTAL,before_handshake=self.prepare_transport,initial_file_listing=True)
     with self.lock:
-     self.edit_history=editor_features.History();self.clipboard=None;self.calibration_session=None;self.file_stage=None
+     self.edit_history=editor_features.History();self.clipboard=None;self.calibration_session=None;self.file_stage=None;self.library_batch=None
      version=self.q.version();self.firmware=version.zenos_git_hash
      self.midi_settings=self.q.settings()
      if self.performance['mode'] is None:
@@ -145,11 +145,11 @@ class Backend:
   with self.lock:
    if not self.snapshot.get('connected'):raise RuntimeError(self.snapshot.get('message','Quad Cortex is disconnected.'))
    action=b.get('action')
-   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}):
+   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}):
     context=b.get('context') or {};actual=self.q.loaded_position(timeout=5)
     if context.get('folder','').rstrip('/')!=actual.folder_key.rstrip('/') or context.get('position')!=actual.position:raise ValueError('The pedal changed presets. Refresh before editing.')
     self.position=actual;self.preset=self.q.read_current_preset(timeout=8)
-    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}:
+    if action in editor_features.ACTIONS-{'globalEQ','physicalIO','clipboard','performanceInfo','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','calibrationState','looperState','librarySpecial','libraryLocate','irLibrary','twoTrackState','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel'}:
      self.refresh(self.preset)
      if context.get('scene')!=self.scene:raise editor_features.FeatureRejected('The pedal changed scenes. Refresh before editing.')
 

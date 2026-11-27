@@ -1,3 +1,49 @@
+## QC preset rename and bulk librarian — helper0.4.8(13)
+
+Single native rename sends the complete fresh ProductData with only name changed,
+then checks metadata/instrument/other listings and automatic Favorites references.
+Bulk Preview/State/Cancel are typed read-only actions; Step is a protected write.
+One ordered consumed-before-send step per request, connection-local ten-minute token,
+full plan source/destination validation and fresh entry/live-tone identity per step.
+32-item maximum, no overwrite, no automatic rollback or replay, explicit partial
+completion and cancellation after the in-flight action. Stored copy uses qualified
+full payload imports and explicit dirty discard. Factory/current loaded rename,
+move/delete protected; existing library safeguards remain.107QCPad/193helper Python
+and full browser/two tablet sizes pass. Native newly empty two-spare tests passed
+all bulk actions, full copied content/tags, Favorites rename and restoration with
+exact original tone/Looper state unchanged. See QCPad TESTING final iPad evidence.
+2Track remains disabled; no cloud/firmware/studio audio/network or Pi repair changes.
+
+### Final physical iPad/delivery checkpoint — 2026-11-27
+
+Signed0.8.0(26) installed. Actual iPad DOM controls→BLE/Pi/QC passed single stored
+rename/back, checkbox selection/two-item prefix rename/preview/ordered confirmation,
+find-replace restoration and closing Delete preview with zero deletions. Native
+independent readback then verified BOTH whole source presets and instrument tags,
+deleted ONLY the exact two own source spares, and confirmed all original saved
+entries, original whole live tone, empty Favorites and exact stopped Looper runtime
+unchanged. Existing own empty lab remains empty; no new lab this increment.
+No physical-touch XCTest or original empty-buffer restoration is claimed: own
+prior test loop remains stopped7328frames/history5 with modifiers off.
+
+107QCPad/193helper Python,14pure-protobuf batch tests and full browser suite pass.
+Synthetic held-response Stop confirms only the in-flight step completes; uncertain
+second-step failure retains the first confirmed result without replay. Actual
+native two-item rename/favorite/rename-back/unfavorite/copy/move/delete all pass,
+including full copied content and instrument1/2. Metadata/favorite-reference rename
+uses the measured complete fresh ProductData update; no arbitrary path/message API.
+Browser1024×768 screenshot inspected: library dialog596.9px high, no horizontal or
+outer vertical overflow; preset list scrolls internally. Normal actual Pro launch
+connected/awake1366×999 with body matching viewport. Embedded web/engine bytes,
+changed deployed Pi hashes and frozen Mac code match final source. Signed Mac
+0.4.8(13) and extracted ZIP signature/startup smoke pass; no actual Mac QC USB test.
+No cloud/TestFlight, studio audio/network/firmware/Pi repairs or stopped DHCP.
+Both Latest Version mirrors full SHA256-readback verified:
+
+- QCPad-iPad-0.8.0-build26-development.ipa: 22568140 bytes; `a5b2183fad078681b108d64b1c4529a52f0cece3cac2c1dcc1ab8c8f5c3b3d95`.
+- PedalBridge-Mac-0.4.8.zip: 21688139 bytes; `142a120a7926de3b45a8c180a58e1de8e88cb0042df565e863ffe8414d19f696`.
+
+
 ## QC librarian copy/cross-setlist move — helper0.4.7(12)
 
 Typed libraryCopy reuses full native payload import after explicit saved-source

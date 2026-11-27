@@ -4,7 +4,7 @@ from pyquadcortex.protocol.client import USER_SETLIST_ROOT,Setlist
 from pyquadcortex.protocol.proto import ProductionAutomation_pb2 as pa
 from pedalbridge.qc_engine.editor_features import FeatureRejected
 
-ACTIONS={'libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryCopy','libraryDelete'}
+ACTIONS={'libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryCopy','libraryRename','libraryDelete'}
 def folder(engine,key,write=False):
  if not isinstance(key,str):raise FeatureRejected('Choose a setlist.')
  entry=next((f for f in engine.snapshot.get('directory',[]) if f['key'].rstrip('/')==key.rstrip('/')),None)
@@ -53,6 +53,7 @@ def command(engine,b):
   before=entries(engine,key);source=next((e for e in before if e.index==index and e.name),None)
   if source is None or source.name!=b.get('name'):raise FeatureRejected('The preset changed. Refresh before editing.')
   old=record(before)
+  if action=='libraryRename':return rename_stored(engine,key,source,b.get('newName'),before)
   if action in ('libraryMove','libraryCopy'):
    destination=b.get('destination');dest=b.get('destinationFolder',key);folder(engine,dest,True)
    if type(destination) is not int or not 0<=destination<256:raise FeatureRejected('Choose a valid empty destination slot.')
@@ -135,3 +136,33 @@ def copy_stored(engine,b,key,source,dest,destination,target):
   return preset_files.command(engine,dict(action='presetFileImport',token=token,folder=dest,position=destination,name=name,discard=True))
  finally:
   if getattr(engine,'file_stage',None) and engine.file_stage['token']==token:engine.file_stage=None
+
+
+def preset_name(value):
+ if not isinstance(value,str) or not value.strip() or len(value)>60 or re.search(r'[/\\\x00-\x1f]',value):raise FeatureRejected('Preset name must contain1–60 characters without slashes.')
+ return value.strip()
+
+def favorite_record(value):
+ return sorted((e['name'],e['folder'].rstrip('/'),e['folderName'],bool(e['factory'])) for e in value['entries'])
+
+def metadata_identity(entry):
+ value=type(entry)();value.CopyFrom(entry)
+ for field in ('name','key','old_key','date','date_ms_since_epoch'):value.ClearField(field)
+ return value.SerializeToString(deterministic=True)
+
+def rename_stored(engine,key,source,name,before):
+ name=preset_name(name)
+ if engine.snapshot['folder'].rstrip('/')==key.rstrip('/') and engine.snapshot['position']==source.index:raise FeatureRejected('Load another preset before renaming this one. Unsaved live edits are protected.')
+ if any(e.index!=source.index and e.name and e.name.casefold()==name.casefold() for e in before):raise FeatureRejected('That preset name already exists in this setlist.')
+ if name==source.name:return listing(engine,key)
+ favorites=favorite_record(specials(engine,'favorites'));expected_favorites=sorted((name if n==source.name and f==key.rstrip('/') else n,f,fn,fa) for n,f,fn,fa in favorites)
+ old=record(before);old.pop(source.index)
+ message=pa.FileMessage(action=pa.MessageAction.UPDATE,type=0);message.folder.key=key;message.folder.is_factory=False;product=message.folder.files.add();product.CopyFrom(source);product.name=name
+ engine.q._t.send(message)
+ deadline=time.monotonic()+8
+ while True:
+  items=entries(engine,key);changed=next((e for e in items if e.index==source.index and e.name==name),None);others=record(items);others.pop(source.index,None)
+  if changed is not None and metadata_identity(changed)==metadata_identity(source) and others==old and favorite_record(specials(engine,'favorites'))==expected_favorites:
+   engine.refresh();return listing(engine,key)
+  if time.monotonic()>=deadline:raise RuntimeError('Preset rename or its Favorites reference was not confirmed. Nothing was retried; refresh the librarian.')
+  time.sleep(.1)
