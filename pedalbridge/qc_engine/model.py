@@ -11,6 +11,32 @@ def category(name):
 def catalog_view(catalog):
  return [dict(id=m.id,name=m.name,category=category(m.category),family=m.category,basedOn=m.based_on) for m in catalog if not m.hidden and not m.internal and not m.category_hidden]
 
+
+def control_parameters(q,p,target,model,scene):
+ parameters=[];spec=target.wire_model(lambda:q.catalog)
+ for ix,prm in enumerate(model.params):
+  index=prm.index if prm.HasField('index') else ix;ps=next((v for v in spec.parameters if v.index==index),None)
+  if not ps or ps.hidden or ps.type in ('empty','meter','grMeter','string') or not prm.param_values:continue
+  v=prm.param_values[min(scene if prm.scene_mode else 0,len(prm.param_values)-1)]
+  if v.WhichOneof('value')!='float_value' or not math.isfinite(v.float_value):continue
+  raw=v.float_value;options=list(prm.dynamic_steps) or list(ps.options) or (["Off","On"] if ps.type in ("switch","toggleButton") else [])
+  try:real=round(raw*(len(options)-1)) if options else float(ps.to_real(raw))
+  except (ValueError,TypeError,AttributeError):continue
+  parameters.append(dict(index=index,name=ps.name,wire=raw,real=real,display=options[max(0,min(len(options)-1,round(real)))] if options else f'{real:.2f}'.rstrip('0').rstrip('.')+(' '+ps.units if ps.units else ''),minimum=0 if options else ps.minimum,maximum=len(options)-1 if options else ps.maximum,units=ps.units,options=options,editable=len(options)!=1 and not (isinstance(target,targets.LaneOutput) and index in (2,3)),readOnlyReason='Mute/Solo readback is not qualified on this firmware.' if isinstance(target,targets.LaneOutput) and index in (2,3) else '',sceneMode=prm.scene_mode,expression=prm.expression))
+ return parameters
+
+def row_controls(q,p,chain,row,scene):
+ import hashlib
+ result={}
+ for key,cls in [('gate',targets.LaneInput),('output',targets.LaneOutput),('splitter',targets.Splitter),('mixer',targets.Mixer)]:
+  if key in ('splitter','mixer') and row%2:continue
+  target=cls(row);items=getattr(chain,target.collection)
+  if not items:continue
+  model=items[0]
+  result[key]=dict(parameters=control_parameters(q,p,target,model,scene),signature=hashlib.sha256(model.SerializeToString(deterministic=True)).hexdigest())
+ points=list(chain.split_control_points)
+ return result,dict(split=points[0].split,mix=points[0].mix) if points and row%2==0 else dict(split=-1,mix=-1)
+
 def normalize(q,p,scene=0,name='',position=0,folder=''):
  catalog=q.catalog;scene=max(0,min(7,int(scene)));rows=[]
  for ri,chain in enumerate(p.chains):
@@ -42,7 +68,8 @@ def normalize(q,p,scene=0,name='',position=0,folder=''):
    try:bs=protocol.bypass_state(p,targets.Block(row,col,model.hash));bypassed=bs.scenes[scene] if len(bs.scenes)>scene else False
    except (IndexError,AttributeError):bypassed=False
    cells.append(dict(row=row,col=col,id=model.hash,name=title,category=category(spec.category) if spec else 'UTILITY',bypassed=bypassed,parameters=parameters))
-  rows.append(dict(row=row,input=chain.in_portid,output=chain.out_portid,cells=cells))
+  controls,branch=row_controls(q,p,chain,row,scene)
+  rows.append(dict(row=row,input=chain.in_portid,output=chain.out_portid,cells=cells,controls=controls,branch=branch))
  tempo=None
  try:
   raw=protocol.tempo_params(p).get(0);ps=targets.Tempo().spec_at(0,lambda:catalog)

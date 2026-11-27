@@ -6,8 +6,8 @@ from .qc_engine.editor_features import FeatureRejected
 from pyquadcortex import protocol
 from pyquadcortex.protocol import session,framing
 
-READS={'refresh','select','slots','midiSettings','io','tunerState'}
-WRITES={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
+READS={'globalEQ','refresh','select','slots','midiSettings','io','tunerState'}
+WRITES={'globalEQSet','globalEQBypass','laneParameter','split','undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','scene','parameter','bypass','model','remove','move','assign','capture','routing','save','recall','tap','tempo','tuner','mode','gigView'}
 BLOCKS={'sceneMode','expression','parameter','bypass','model','remove','move','assign','capture'}
 EDITOR_DESCRIPTOR_SHA256='a740de15de7f1e690f28fce919d4cff7a3275c3d93e9424d4dd126aa59ea86cb'
 

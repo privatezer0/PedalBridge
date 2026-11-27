@@ -4,7 +4,7 @@ from pyquadcortex.protocol import values
 
 class FeatureRejected(ValueError):pass
 
-ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression'}
+ACTIONS={'undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass'}
 ATOMIC={'parameter','bypass','sceneMode','expression'}
 
 def fingerprint(engine):
@@ -64,6 +64,9 @@ def scene_number(value):
 
 def command(engine,b):
  action=b['action']
+ if action in ('globalEQ','globalEQSet','globalEQBypass'):
+  from pedalbridge.qc_engine.global_eq import command as eq_command
+  return eq_command(engine,b)
  if action in ('undo','redo'):
   h=history(engine);h.sync(engine);stack=h.undo if action=='undo' else h.redo
   if not stack:raise FeatureRejected('No confirmed QCPad edit is available to '+action+'.')
@@ -92,6 +95,9 @@ def command(engine,b):
   before=scene_signature(engine.preset,source);other=scene_signature(engine.preset,destination)
   engine.q.copy_scene(source,destination,swap=action=='sceneSwap')
   wait(engine,lambda:scene_signature(engine.preset,destination)==before and (action!='sceneSwap' or scene_signature(engine.preset,source)==other),'Scene copy/swap was not confirmed.')
+ elif action in ('laneParameter','split','routing'):
+  from pedalbridge.qc_engine.routing_features import command as routing_command
+  return routing_command(engine,b)
  elif action=='sceneMode':
   cell,index,prm=raw_parameter(engine,b);enabled=b.get('enabled')
   if type(enabled) is not bool:raise FeatureRejected('Choose scene assignment on or off.')

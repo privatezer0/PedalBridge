@@ -1,3 +1,16 @@
+## QCPad row controls / Global EQ — 2026-11-27
+
+Typed laneParameter/split/routing and globalEQ/globalEQSet/globalEQBypass operations
+share row/topology/EQ signatures, physical/preset/scene checks and no uncertain-write
+replay. Native new-spare gate/output/splitter/mixer/destination changes passed and
+restored complete effects/settings/assignments/routing. Row Mute did not confirm;
+Mute/Solo remain readonly. EQ all field families and both output pairs confirmed;
+complete before-settings restored. Match full28-parameter replies to reject sparse
+late echoes. Official installed Cortex Control definitions establish conversion
+ranges/taper. No cloud API, raw native endpoint or hardware DSP-curve parity claim.
+126helper Python tests pass; actual iPad control-path qualification is documented
+in QCPad TESTING. Mac0.4.2(7) packages the updated source; Pi is the hardware route.
+
 # QCPad 0.5.0 (19) — local editing foundations, 2026-11-27
 
 Owner authorized implementing the non-cloud parity backlog, testing on newly

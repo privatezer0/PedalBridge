@@ -133,7 +133,7 @@ class Backend:
     after=editor_features.fingerprint(self)
     atomic=action in editor_features.ATOMIC or action=='move' and b.get('row')==b.get('toRow')
     if atomic:h.record(before,after,action)
-    elif action in ('save','recall') or action not in ('undo','redo') and before!=after:h.undo.clear();h.redo.clear();h.current=after
+    elif action in ('save','recall','globalEQSet','globalEQBypass') or action not in ('undo','redo') and before!=after:h.undo.clear();h.redo.clear();h.current=after
     scope=(self.snapshot.get('folder'),self.snapshot.get('position'))
     if h.scope!=scope:h.undo.clear();h.redo.clear();h.current=after;h.scope=scope
     if isinstance(result,dict) and 'rows' in result:result={**result,**h.view()};self.snapshot.update(h.view())
@@ -142,10 +142,13 @@ class Backend:
   with self.lock:
    if not self.snapshot.get('connected'):raise RuntimeError(self.snapshot.get('message','Quad Cortex is disconnected.'))
    action=b.get('action')
-   if not fresh_context and action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall']:
+   if not fresh_context and (action in ['parameter','bypass','model','remove','move','assign','capture','routing','save','recall'] or action in editor_features.ACTIONS-{'globalEQ'}):
     context=b.get('context') or {};actual=self.q.loaded_position(timeout=5)
     if context.get('folder','').rstrip('/')!=actual.folder_key.rstrip('/') or context.get('position')!=actual.position:raise ValueError('The pedal changed presets. Refresh before editing.')
     self.position=actual;self.preset=self.q.read_current_preset(timeout=8)
+    if action in editor_features.ACTIONS-{'globalEQ'}:
+     self.refresh(self.preset)
+     if context.get('scene')!=self.scene:raise editor_features.FeatureRejected('The pedal changed scenes. Refresh before editing.')
 
    if action in editor_features.ACTIONS:return editor_features.command(self,b)
    if action=='refresh':self.refresh();return self.snapshot
@@ -168,15 +171,6 @@ class Backend:
     cell=self.cell(b);model=int(b['model'])
     if not any(m['id']==model for m in self.catalog):raise ValueError('That model is not in the visible device catalog.')
     self.q.set_block(targets.Block(cell.row,cell.column,model))
-   elif action=='routing':
-    row=int(b['row'])
-    if not 0<=row<4:raise ValueError('Invalid row.')
-    if 'input' in b:
-     from pyquadcortex.protocol.enums import Input
-     self.q.set_chain_input(row,Input(int(b['input'])))
-    if 'output' in b:
-     from pyquadcortex.protocol.enums import Output
-     self.q.set_chain_output(row,Output(int(b['output'])))
    elif action=='remove':self.q.remove_block(self.cell(b))
    elif action=='move':
     to_row=b.get('toRow');to_col=b.get('toCol')
