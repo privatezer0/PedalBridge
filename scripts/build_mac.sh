@@ -2,6 +2,7 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD=${PEDALBRIDGE_BUILD:-$ROOT/build}
+export PYINSTALLER_CONFIG_DIR="${PYINSTALLER_CONFIG_DIR:-$ROOT/work/pyinstaller-cache}"
 IDENTITY=${CODE_SIGN_IDENTITY:-Apple Development}
 mkdir -p "$BUILD"
 "$ROOT/work/venv/bin/python" -m PyInstaller --noconfirm --clean --onedir --name pedalbridge-server --paths "$ROOT" --paths "$ROOT/third_party/pyquadcortex" --collect-all pyquadcortex --hidden-import hid --distpath "$BUILD/server" --workpath "$BUILD/pyinstaller" --specpath "$BUILD" "$ROOT/scripts/server_entry.py" > "$ROOT/work/packaging.log" 2>&1
@@ -24,7 +25,7 @@ swiftc -O "$ROOT/mac/MIDI.swift" -o "$APP/Contents/Resources/pedalbridge-midi"
 swiftc -O "$ROOT/mac/QCMIDI.swift" -o "$APP/Contents/Resources/pedalbridge-qc-midi"
 python3 - "$APP" <<'PY'
 import pathlib,plistlib,sys
-app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.4.12',CFBundleVersion='17',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your pedals on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
+app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.4.13',CFBundleVersion='18',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your pedals on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
 info['NSBluetoothAlwaysUsageDescription']='Connect nearby tablets to your pedals over Bluetooth.'
 info['CFBundleIconFile']='PedalBridge'
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))

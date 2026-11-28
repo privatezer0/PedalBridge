@@ -34,7 +34,7 @@ class History:
  def view(self):return dict(canUndo=bool(self.undo),canRedo=bool(self.redo))
  def record(self,before,after,action):
   if before==after:return
-  self.redo.clear();self.undo.append((before,after,action));self.undo=self.undo[-64:];self.current=after
+  self.redo.clear();self.undo.append((before,after,action));self.current=after
 
 def history(engine):
  if not hasattr(engine,'edit_history'):engine.edit_history=History()

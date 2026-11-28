@@ -69,3 +69,22 @@ class EditingTests(unittest.TestCase):
   b,p=self.engine();h=features.history(b);h.sync(b);h.record(h.current+'old',h.current,'parameter');b._command=lambda *args,**kwargs:(_ for _ in ()).throw(RuntimeError('Uncertain write'))
   with self.assertRaises(RuntimeError):b.command(dict(action='parameter'),fresh_context=True)
   self.assertFalse(h.view()['canUndo']);self.assertFalse(h.view()['canRedo'])
+
+ def test_history_has_no_artificial_sixty_four_edit_limit(self):
+  b,p=self.engine();h=features.history(b);h.sync(b)
+  for i in range(100):
+   before=h.current;p.param_values[0].float_value=(i+1)/101;h.record(before,features.fingerprint(b),'parameter')
+  self.assertEqual(len(h.undo),100)
+  first=h.undo[0][0]
+  def undo():
+   item=h.undo[-1]
+   # The fake native transport supplies each previously confirmed state.
+   value=0.5 if len(h.undo)==1 else (len(h.undo)-1)/101
+   p.param_values[0].float_value=value
+  b.q.undo=undo
+  for _ in range(100):features.command(b,dict(action='undo'))
+  self.assertEqual(h.current,first);self.assertFalse(h.view()['canUndo']);self.assertEqual(len(h.redo),100)
+  def redo():p.param_values[0].float_value=(len(h.undo)+1)/101
+  b.q.redo=redo
+  for _ in range(100):features.command(b,dict(action='redo'))
+  self.assertFalse(h.view()['canRedo']);self.assertEqual(len(h.undo),100)

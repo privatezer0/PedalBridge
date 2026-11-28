@@ -154,6 +154,8 @@ class BluetoothServer:
             @dbus_property(access=PropertyAccess.READ)
             def Type(self)->'s':return 'peripheral'
             @dbus_property(access=PropertyAccess.READ)
+            def Discoverable(self)->'b':return True
+            @dbus_property(access=PropertyAccess.READ)
             def ServiceUUIDs(self)->'as':return [SERVICE]
             @dbus_property(access=PropertyAccess.READ)
             def LocalName(self)->'s':return 'Pi '+self_pin[:4]
