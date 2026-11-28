@@ -1,3 +1,14 @@
+## Official-editor lifecycle follow-up — November28,2026
+
+233Python tests pass. New regressions exercise active QC handle close before pause,
+no reconnect while official editor is open, fresh read-only reconnect afterward,
+and Stadium's changed generation/fresh identity probe when the official editor
+closes. All use synthetic transports; no real tone/library/global writes.
+Physical iPad controls and official Cortex Control USB handoff remain pending:
+iPad is currently on Mac network pairing; QC USB is on Pi, not the official Mac
+editor host. A compiled local gesture harness is not a physical gesture pass.
+No runtime/source behavior changed, so installed0.5.1 and current installers stay.
+
 ## Official Mac editor priority —0.5.1
 
 Mac PedalBridge yields only the affected pedal while Helix Stadium or Cortex Control
