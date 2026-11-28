@@ -1,3 +1,13 @@
+##0.5.1 — Official editor priority on Mac
+
+Mac PedalBridge releases the matching pedal while the official Helix Stadium or
+Cortex Control app is running locally. The other pedal remains independent.
+Updated tablet clients explain the disconnect and offer manual reconnect.
+A Pi cannot detect a Mac application on a different host; generic failures are
+reported conditionally.231tests pass. Mac app and existing Pi worker updated;
+both physical pedals remain USB-connected to Pi. No studio audio/tone/network
+settings changed. Existing stock Pi OS and independent DHCP preserved.
+
 ## PedalBridge0.5.0
 
 QCPad preset history now includes structural edits with complete private

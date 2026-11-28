@@ -1,3 +1,12 @@
+## Official Mac editor priority —0.5.1
+
+Mac PedalBridge yields only the affected pedal while Helix Stadium or Cortex Control
+is running locally. Stadium streams/Matrix leases close on target-generation change;
+QC native session closes and queued writes reject. Independent other-pedal access
+remains available. No app is killed, no audio/settings modified. Process inspection
+uses executable paths only. Pi cannot identify an official editor on another host;
+clients explain unexpected failures conditionally and require manual reconnect.
+
 ## Complete QCPad preset history — PedalBridge0.5.0, November28,2026
 
 The shared editor now journals complete private before/after preset states,

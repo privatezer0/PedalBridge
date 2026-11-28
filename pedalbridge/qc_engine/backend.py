@@ -7,6 +7,7 @@ from pyquadcortex.protocol import profiles,targets,values
 from pyquadcortex.protocol.support import Support
 from pyquadcortex.protocol.proto import ProductionAutomation_pb2 as pa
 from pedalbridge.qc_engine.model import normalize,catalog_view
+from pedalbridge.official_editor import running_editor
 from pedalbridge.qc_engine import editor_features,advanced_features
 
 class MoveRejected(ValueError):
@@ -53,6 +54,9 @@ class Backend:
  def run(self):
   while self.running:
    try:
+    if running_editor('qc'):
+     self.snapshot={'connected':False,'transport':'bridge','rows':[],'officialEditor':True,'message':'Cortex Control is open on the USB host. QCPad released the pedal so the official editor can connect. Close Cortex Control, then tap OK to reconnect.'}
+     time.sleep(.5);continue
     with self.event_lock:self.performance={'mode':None,'gigView':None,'tuner':None};self.mode_revision=0
     self.selected=None;self.capture_folders={};self.capture_folder_scan_at=-1000
     self.q=self.connector(profile=profiles.QuadCortex41,support=Support.EXPERIMENTAL,before_handshake=self.prepare_transport,initial_file_listing=True)
@@ -73,6 +77,9 @@ class Backend:
      stamp=str(time.time_ns());backup=self.private/('live-before-'+stamp+'.preset');backup.write_bytes(p.SerializeToString());backup.chmod(0o600)
      self.catalog=catalog_view(self.q.catalog);self.refresh(p)
     while self.running:
+     if running_editor('qc'):
+      self.snapshot={'connected':False,'transport':'bridge','rows':[],'officialEditor':True,'message':'Cortex Control is open on the USB host. QCPad released the pedal so the official editor can connect. Close Cortex Control, then tap OK to reconnect.'}
+      break
      time.sleep(.15)
      if self.running and time.monotonic()-self.refreshed_at>.4:
       with self.lock:self.refresh()
@@ -131,6 +138,7 @@ class Backend:
   if not 0<=row<4 or not 0<=col<8:raise ValueError('Invalid grid cell.')
   model=self.model_at(self.preset,row,col);return targets.Block(row,col,model.hash if model else 0)
  def command(self,b,*,fresh_context=False):
+  if running_editor('qc'):raise ValueError('Cortex Control is open on the USB host. Close it, then tap OK to reconnect.')
   with self.lock:
    h=editor_features.history(self)
    if getattr(self,'preset',None) is not None:h.sync(self)

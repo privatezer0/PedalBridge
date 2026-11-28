@@ -4,6 +4,12 @@ from unittest.mock import AsyncMock,patch
 from pedalbridge.security import Identity
 from pedalbridge.server import Bridge,matrix_packets
 
+# Unit transports must not depend on whichever official apps the developer has open.
+def setUpModule():
+    global official_app
+    official_app=patch('pedalbridge.server.running_editor',return_value=False);official_app.start()
+def tearDownModule():official_app.stop()
+
 DEVICE='a'*64
 PROPERTIES={'global.midi.over.usb.c':1,'global.midi.channel':1,'global.midi.bcchannel':2,'global.midi.matrix.ch.qtr':3,'global.midi.matrix.ch.xlr':4,'global.midi.matrix.ch.phones':5}
 

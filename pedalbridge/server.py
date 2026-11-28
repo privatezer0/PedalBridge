@@ -2,6 +2,7 @@
 import asyncio, hmac, ipaddress, json, re, secrets, socket, time, platform
 from . import __version__
 from . import stadium
+from .official_editor import running_editor
 from .discovery import resolve_target,discover,verified_usb_peers,route_interface,usb_interfaces,usb_identity
 
 MAX_LINE=8192
@@ -66,6 +67,11 @@ class Target:
         return next(iter(candidates.values())) if len(candidates)==1 else None
     async def refresh(self):
         async with self.lock:
+            if running_editor('stadium'):
+                if self.host or self.matrix:self.generation=secrets.token_hex(16)
+                self.host=None;self.matrix=False
+                self.error='Helix Stadium is open on the bridge Mac. PedalBridge released Stadium for the official editor. Close Helix Stadium, then tap OK to reconnect.'
+                return
             try:
                 interfaces=await asyncio.to_thread(usb_interfaces)
                 verified=await self.usb_peer(self.device,interfaces) if self.mode!='wifi' and interfaces else None
@@ -110,7 +116,7 @@ class Target:
                 if self.host or self.matrix:self.generation=secrets.token_hex(16)
                 self.host=None;self.matrix=False;self.error='Stadium is unavailable. Check Remote Access and its USB/Wi-Fi connection.'
     def status(self):
-        return {'protocol':1,'version':__version__,'connected':self.host is not None,'device':self.device,'generation':self.generation,'upstream':self.route,'matrix':self.matrix,'message':self.error or ('Stadium connected · '+self.route),'healthError':self.health_error,'healthFailures':self.health_failures,'lastHealthFailure':self.last_health_failure}
+        return {'protocol':1,'version':__version__,'connected':self.host is not None,'device':self.device,'generation':self.generation,'upstream':self.route,'matrix':self.matrix,'officialEditor':bool(self.error and self.error.startswith('Helix Stadium is open')), 'message':self.error or ('Stadium connected · '+self.route),'healthError':self.health_error,'healthFailures':self.health_failures,'lastHealthFailure':self.last_health_failure}
 
 
 class Bridge:
@@ -144,7 +150,7 @@ class Bridge:
         # fresh native identity client every second competes with its requests
         # and can turn an unrelated probe timeout into a forced disconnect.
         # Still detect newly attached USB for automatic route/Matrix changes.
-        if self.lease and self.target.host and not self.target.matrix and getattr(self.target,'mode',None)!='usb':
+        if not running_editor('stadium') and self.lease and self.target.host and not self.target.matrix and getattr(self.target,'mode',None)!='usb':
             try:usb=await self.target.midi.inspect() if self.target.midi else {}
             except Exception:usb={}
             if not usb.get('online'):return

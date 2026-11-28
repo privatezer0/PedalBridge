@@ -98,9 +98,11 @@ class QuadCortex:
                 import hid
                 present=bool(hid.enumerate(0x152a,0x880a))
             except Exception:present=False
+            if self.backend.snapshot.get('officialEditor'):return dict(connected=False,usbPresent=present,device=self.device,generation=self.generation,upstream='USB',officialEditor=True,message=self.backend.snapshot['message'],blocked=True)
             return dict(connected=connected,usbPresent=connected or present,device=self.device,generation=self.generation,upstream='USB',message='Quad Cortex connected · USB' if connected else ('USB detected · editor unavailable' if present else 'Connect Quad Cortex USB to PedalBridge and close Cortex Control.'),blocked=self.blocked)
     def valid(self,device,generation):
         state=self.status()
+        if state.get('officialEditor'):raise ValueError(state['message'])
         if not state['connected'] or device!=self.device or generation!=self.generation:raise ValueError('Quad Cortex connection changed. Reconnect before editing.')
     def validate_context(self,body):
         b=self.backend;c=body.get('context');s=b.snapshot;action=body.get('action')
