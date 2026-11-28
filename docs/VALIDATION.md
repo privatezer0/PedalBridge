@@ -46,29 +46,46 @@ expression calibration are not newly qualified by Pi/BLE regression results.
 new IR preview/chunk/import/source-export gating/Files/Share checks pass at both
 1024×768 and1366×999. Actual iPad and final installer delivery are recorded below.
 
-Final hardware restoration independently passed: all three exact generated test
+Final hardware restoration independently passed: all four exact generated test
 IRs were deleted once with native confirmation, restoring the original empty
 loadable IR library. Original Capture/Downloads records, complete live tone,
 EQ/I/O/MIDI controls and stopped Looper state match the private starting snapshots;
 only own spare entries were removed. No owner files or studio settings changed.
 
-Signed build29 is installed on iPad Pro. iPadOS twice refused launch because the
-device is locked. Therefore the new actual-iPad WAV/Files/Share check is PENDING,
-not passed; the owner was notified while packaging continued unattended. The new
-DEBUG test is ready with generated audio and full live-tone SHA checks. Browser
-and native Pi tests do not substitute for that final physical-device check.
+After the owner unlocked iPad Pro, actual build29 WAV tests passed over BLE→Pi→
+QC USB: native source reader, preview/chunks/import/library readback, exact original
+export/native checksum+byte comparison, unchanged complete live-tone SHA,1366px
+layout, system WAV import/export picker presentation, picker checksum and Share
+sheet presentation. Tests exercised native delegate/file code and DOM/API controls;
+external provider/AirDrop receipt and physical finger gestures are not claimed.
+
+The first actual-iPad attempt exposed root-owned test archive directories created
+by the privileged native probes, so source retention was denied BEFORE CREATE.
+Only the generated private IR Sources tree ownership was corrected to the normal
+helper service user, preserving0700 directories/0600 files. Retest passed under
+the actual service identity. Future probes must use that identity or isolated
+archives instead of creating root-owned state in the service's runtime cache.
 
 
-Delivery0.10.0(29): final signed build installed; actual launch blocked by iPadOS
-Locked, so on-iPad new WAV check remains pending. Pi source hashes match all five
+Delivery0.10.0(29): final signed build installed; actual iPad WAV/Files/Share
+checks passed after unlock and test-cache ownership correction. Pi source hashes match all five
 updated helper modules and service is active; temporary trace unit inactive.
 Mac0.4.11(16) signed, frozen-module/source comparisons and startup smoke passed.
 Archives verified and complete SHA256 readbacks passed in both Latest Version
 folders before superseded affected installers were retired:
 - QCPad-iPad-0.10.0-build29-development.ipa: `788e02a3adb58e4c9952286bc8492efbbf9784d1c913e28768513f26c55b3434`
-- PedalBridge-Mac-0.4.11.zip: `35571c49e00f9a478e4a6ba52bcc5b54a4c2af601ca7b88e93e2dc485cacdf99`
+- PedalBridge-Mac-0.4.11.zip: `9f8041a0f230c1ba54a0fbfe12fab5b5a85b5fde90d4f850bf73744e845ff4a1`
 No raw owner records, captured traffic, third-party debug executable or installers
 are committed. The installed official editor settings compare byte-identically.
+
+
+Final post-unlock receipt: actual iPad Pro reports build29 connected, idle timer
+prevention enabled,1366px viewport/body without overflow. Normal launch restored
+after the automated tests. Independent native cleanup/readback passed afterwards:
+all four generated IRs across the tests are removed, original empty IR library,
+original Capture/Downloads, complete tone and EQ/I/O/MIDI/stopped Looper preserved.
+The signed Mac archive was refreshed only for the completed validation README;
+code/build versions are unchanged. Both installer mirrors were fully SHA256-verified.
 
 
 ## PedalBridge 0.4.10 (15) / QCPad 0.9.1 (28) — grid gestures and complete local Capture list
