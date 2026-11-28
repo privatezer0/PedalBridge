@@ -1,3 +1,49 @@
+## PedalBridge 0.4.10 (15) / QCPad 0.9.1 (28) — grid gestures and complete local Capture list
+
+Tap an occupied block to show controls/model browser; tap it again to close both.
+The browser collapses with no selection. Every empty grid position has a visible
+square and plus affordance. Empty touches freeze grid replacement until release.
+The category control is a back arrow when viewing models, returning to effect
+types. Long-press opens Delete/Replace; moving the same held finger dismisses the
+menu and starts drag, including after the menu appears. Fresh preset/scene/model/
+connection scope prevents a stale menu from editing a different block. The model
+name remains a heading; the owner cancelled the proposed title-click selector.
+
+Save now uses a larger original disk SVG. Directory selection returns to Grid
+only after the requested preset is confirmed; rejection/cancel leaves Directory.
+Capture models are listed directly in the left browser with search and incremental
+scroll loading, rather than only a selected name/Browse shortcut. Existing capture
+library/folder tools remain accessible. Changing effect type or Capture generation
+uses native model placement followed by checked Capture assignment, with fresh
+wire context and an explicit partial-failure message if the second step fails.
+No automatic save/uncertain retry. Same-generation loads retain controls.
+
+**Missing downloaded Captures fixed.** The local `cloud-2-1` folder identifies
+itself as downloads=true, cloud=false: it contains already-downloaded device files.
+Read it without account/HTTP/cloud calls and join by native key with the normal
+library. The observed2063+24 records contain one shared key:2086 unique captures.
+Downloads also has its own library filter/folder. Downloaded-folder write tools
+remain disabled; use Cortex Control for organizing that protected source. Local
+user-folder copy/move guards compare the complete combined asset metadata.
+
+Native check: a newly verified empty spare slot, private original tone/settings
+backup, an existing downloaded Capture loaded/read back. Original local and
+Downloaded records, saved preset listing, complete original tone and stopped
+Looper state restored; only own spare removed. No globals/audio routing changed.
+115QCPad/201helper Python tests pass. Browser checks cover back/toggle/empty cells,
+long hold→drag, Delete/Replace, capture generation wire context, scrolling/search,
+Directory success/failure, and both tablet sizes. See final device/delivery record.
+
+Actual build28 iPad Pro checks passed over BLE→Pi→QC USB: browser/control toggle,
+menu fit and category navigation, back arrow, larger disk and inline Capture list
+with24 Downloads. Complete live preset export SHA remained unchanged. These were
+on-device DOM/API checks; physical pointer/hold/drag were browser-automated at two
+sizes. New native DSP writes were separately confined to the fresh spare above.
+
+**IR import/export remains in progress and unavailable.** The current UI work was
+owner steering during the IR task. Temporary official-editor tracing tools are
+private research only; no successful IR transfer is claimed.2-Track stays disabled.
+
 ## PedalBridge 0.4.9 (14) / QCPad 0.9.0 (27) — existing Capture library tools
 
 **No capture recording or Cortex Cloud integration.** Browse the captures already

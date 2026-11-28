@@ -10,7 +10,7 @@ class CaptureTests(unittest.TestCase):
   m.params.add(index=5).param_values.add(string_value='old');m.params.add(index=2,expression=1,expression_min=.11,expression_max=.73).param_values.add(float_value=.5);b.catalog=[dict(id=14000),dict(id=14001)]
   root=pa.FolderInfo(key=c.ROOT,name='Captures Library');
   for i in range(120):root.files.add(key=f'{i:064x}',name=f'Capture {i:03}',author='Synth' if i%2 else 'Guitar',version='2' if i%2 else '1',instrument=2 if i%2 else 1,is_readonly=i!=0)
-  b.capture_cache=None;b.folders_test={c.ROOT:root,'1_q':pa.FolderInfo(key='1_q',name='My Captures',parent_key=c.ROOT),'5_q':pa.FolderInfo(key='5_q',name='Folder',parent_key='1_q')};b.folders_test['1_q'].files.add(key=root.files[0].key);b.capture_folders={k:v for k,v in b.folders_test.items()};b.sent=[];b.operations=[]
+  b.capture_cache=None;b.folders_test={c.ROOT:root,'1_q':pa.FolderInfo(key='1_q',name='My Captures',parent_key=c.ROOT),c.DOWNLOADS:pa.FolderInfo(key=c.DOWNLOADS,is_downloads=True),'5_q':pa.FolderInfo(key='5_q',name='Folder',parent_key='1_q')};b.folders_test['1_q'].files.add(key=root.files[0].key);b.capture_folders={k:v for k,v in b.folders_test.items()};b.sent=[];b.operations=[]
   def send(m):
    b.sent.append(m)
    if m.action in (pa.MessageAction.MOVE,pa.MessageAction.COPY):
@@ -40,9 +40,11 @@ class CaptureTests(unittest.TestCase):
   result=c.command(b,dict(action='captureFolders'));keys={f['key'] for f in result['folders']};self.assertIn('5_q',keys);self.assertNotIn('2_q',keys);self.assertEqual(b.capture_folders['5_q'].parent_key,'1_q')
  def test_user_folder_hash_references_are_joined_to_full_root_metadata(self):
   b=self.engine();r=c.command(b,dict(action='captureLibrary',folder='1_q'));self.assertEqual(r['total'],1);self.assertEqual(r['entries'][0]['name'],'Capture 000');self.assertEqual(len(b.folders_test['1_q'].files[0].ListFields()),1)
+ def test_local_downloads_join_all_captures_without_cloud_or_duplicates(self):
+  b=self.engine();d=b.folders_test[c.DOWNLOADS];d.files.add(key='f'*64,name='Downloaded Capture',version='2',author='Other owner',is_readonly=True);d.files.add().CopyFrom(b.folders_test[c.ROOT].files[0]);result=c.command(b,dict(action='captureLibrary',folder=c.ROOT,query='Downloaded'));self.assertEqual(result['total'],1);self.assertEqual(result['libraryTotal'],121);self.assertEqual(result['entries'][0]['sourceFolder'],c.DOWNLOADS);self.assertFalse(result['downloadsUnavailable']);self.assertTrue(all(m.action==pa.MessageAction.READ and not m.folder.is_cloud for m in b.sent))
  def test_bounded_sorted_pages_query_author_version_origin_instrument(self):
   b=self.engine();r=c.command(b,dict(action='captureLibrary'));self.assertEqual(r['total'],120);self.assertEqual(len(r['entries']),48)
-  r=c.command(b,dict(action='captureLibrary',query='guitar',version='1',instrument=1,origin='factory',offset=48));self.assertEqual(r['total'],59);self.assertEqual(len(r['entries']),11);self.assertEqual(len(b.sent),1)
+  r=c.command(b,dict(action='captureLibrary',query='guitar',version='1',instrument=1,origin='factory',offset=48));self.assertEqual(r['total'],59);self.assertEqual(len(r['entries']),11);self.assertEqual(len(b.sent),2)
   for query in [dict(offset=-1),dict(version='3'),dict(instrument=100),dict(query='x'*121)]:
    with self.assertRaises(ValueError):c.command(b,dict(action='captureLibrary',**query))
  def test_load_once_then_restore_all_numeric_scene_expression_bypass_values(self):

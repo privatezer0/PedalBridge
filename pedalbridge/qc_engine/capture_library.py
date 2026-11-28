@@ -6,6 +6,7 @@ from pedalbridge.qc_engine.editor_features import FeatureRejected,wait
 from pedalbridge.qc_engine.advanced_features import send_model
 ACTIONS={'captureLibrary','captureAssign'}
 ROOT='local_nc_root'
+DOWNLOADS='cloud-2-1'
 MODELS={'1':14000,'2':14001}
 def read_folder(engine,key=ROOT):
  rid=engine.q._t.next_request_id();m=pa.FileMessage(action=pa.MessageAction.READ,type=2,request_id=rid);m.folder.key=key
@@ -15,7 +16,15 @@ def read_folder(engine,key=ROOT):
 def records(engine,fresh=False):
  cache=getattr(engine,'capture_cache',None)
  if fresh or not cache or time.monotonic()-cache[0]>30:
-  folder=read_folder(engine);engine.capture_cache=(time.monotonic(),folder)
+  folder=read_folder(engine);engine.capture_local_keys={e.key for e in folder.files};engine.capture_download_keys=set();engine.capture_download_error=False
+  try:
+   downloads=read_folder(engine,DOWNLOADS)
+   if downloads.is_cloud or not downloads.is_downloads:raise FeatureRejected('Capture Downloads did not identify a local downloaded library.')
+   engine.capture_download_keys={e.key for e in downloads.files}
+   for e in downloads.files:
+    if e.key not in engine.capture_local_keys:folder.files.add().CopyFrom(e)
+  except TimeoutError:engine.capture_download_error=True
+  engine.capture_cache=(time.monotonic(),folder)
  return engine.capture_cache[1]
 def view(e):return dict(key=e.key,name=e.name,author=e.author,instrument=e.instrument,version=e.version,readonly=e.is_readonly,gain=e.gain)
 def library(engine,b):
@@ -23,7 +32,7 @@ def library(engine,b):
  if not isinstance(query,str) or len(query)>120 or version not in ('all','1','2') or origin not in ('all','user','factory') or instrument not in ('all',0,1,2,3,4,5) or type(offset) is not int or offset<0 or offset>100000:raise FeatureRejected('Choose valid Capture search filters.')
  entries=records(engine,b.get('refresh') is True).files
  filtered=sorted((e for e in entries if e.key and e.name and query.casefold() in (e.name+' '+e.author).casefold() and (version=='all' or e.version==version) and (origin=='all' or e.is_readonly==(origin=='factory')) and (instrument=='all' or e.instrument==instrument)),key=lambda e:(e.name.casefold(),e.key))
- return dict(entries=[view(e) for e in filtered[offset:offset+48]],total=len(filtered),offset=offset,pageSize=48,libraryTotal=len(entries))
+ return dict(entries=[dict(view(e),sourceFolder=DOWNLOADS if e.key in getattr(engine,'capture_download_keys',set()) and e.key not in getattr(engine,'capture_local_keys',set()) else ROOT) for e in filtered[offset:offset+48]],total=len(filtered),offset=offset,pageSize=48,libraryTotal=len(entries),downloadsUnavailable=getattr(engine,'capture_download_error',False))
 
 def reference(model):
  if model is None:return ''
@@ -67,7 +76,7 @@ def assign_command(engine,b):
 # These are native folder memberships: copying or moving a reference never
 # requests delete_from_library and never records, replaces or deletes capture data.
 ACTIONS.update({'captureFolders','captureCreateFolder','captureMove','captureCopy'})
-def folder_view(f):return dict(key=f.key,name=f.name,parent=f.parent_key,factory=f.is_factory,cloud=f.is_cloud)
+def folder_view(f):return dict(key=f.key,name='Downloads' if f.is_downloads else f.name,parent=f.parent_key,factory=f.is_factory,cloud=f.is_cloud,downloads=f.is_downloads)
 def folders(engine):
  # READ enumerates the capture tree; a bounded collect also works when the
  # connection's initial listing has not finished. Never mix IR/preset folders.
@@ -88,7 +97,11 @@ def folders(engine):
  for key in (ROOT,'1_q'):
   if key not in known:
    f=read_folder(engine,key);del f.files[:];known[key]=f
- valid={ROOT}
+ try:
+  downloaded=read_folder(engine,DOWNLOADS)
+  if downloaded.is_downloads and not downloaded.is_cloud:del downloaded.files[:];known[DOWNLOADS]=downloaded
+ except TimeoutError:pass
+ valid={ROOT,DOWNLOADS}
  for _ in range(12):
   added={k for k,f in known.items() if f.parent_key in valid and not f.is_cloud}
   if added<=valid:break
@@ -97,8 +110,13 @@ def folders(engine):
  return dict(folders=[folder_view(f) for f in engine.capture_folders.values()])
 def checked_folder(engine,key,write=False):
  known=getattr(engine,'capture_folders',{})
- if not isinstance(key,str) or key!=ROOT and not re.fullmatch(r'[0-9]+_[qf]',key):raise FeatureRejected('Choose a native local Capture folder.')
- f=read_folder(engine,key);parent=f;seen=set()
+ if not isinstance(key,str) or key not in (ROOT,DOWNLOADS) and not re.fullmatch(r'[0-9]+_[qf]',key):raise FeatureRejected('Choose a native local Capture folder.')
+ f=read_folder(engine,key)
+ if key==DOWNLOADS:
+  if f.is_cloud or not f.is_downloads:raise FeatureRejected('Choose local Capture Downloads.')
+  if write:raise FeatureRejected('Downloaded captures can be loaded here. Manage their folders in Cortex Control for now.')
+  return f
+ parent=f;seen=set()
  # Numeric IDs are shared with IRs. Establish ancestry using fresh native
  # metadata, rather than trusting either a client path or the type selector.
  user=key=='1_q'
@@ -120,6 +138,8 @@ def file_set(f):return {e.key:record_signature(e) for e in f.files if e.key}
 def command(engine,b):
  action=b['action']
  if action=='captureFolders':return folders(engine)
+ if action=='captureLibrary' and b.get('folder')==ROOT:
+  result=library(engine,b);result['folder']=dict(key=ROOT,name='All captures',parent='',factory=False,cloud=False,downloads=False);return result
  if action=='captureLibrary' and b.get('folder'):
   f=checked_folder(engine,b['folder']);all_records=records(engine,b.get('refresh') is True);known={e.key:e for e in all_records.files};expanded=pa.FolderInfo();expanded.CopyFrom(f);del expanded.files[:]
   for ref in f.files:
@@ -140,6 +160,7 @@ def command(engine,b):
   return folder_view(f)
  if action in ('captureMove','captureCopy'):
   source=checked_folder(engine,b.get('folder'),action=='captureMove');dest=checked_folder(engine,b.get('destinationFolder'),True)
+  if source.is_downloads:raise FeatureRejected('Downloaded captures can be loaded here. Manage their folders in Cortex Control for now.')
   if source.key==dest.key:raise FeatureRejected('Choose a different destination folder.')
   catalog=records(engine,True);catalog_before=file_set(catalog);full={e.key:e for e in catalog.files};e=next((e for e in source.files if e.key==b.get('key')),None);display=full.get(b.get('key'))
   if e is None or display is None or display.name!=b.get('name'):raise FeatureRejected('Capture changed. Refresh before organizing it.')
