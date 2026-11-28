@@ -83,14 +83,54 @@ def validate(p,allowed):
   if not 0<=s.row<4 or not 0<=s.column<8 or not 0<=s.stomp_index<8:raise FeatureRejected('Preset footswitch assignment is invalid.')
  return dict(blocks=len(models),models=sorted(set(models)),references=len(set(references)),scenes=max(1,len(p.scene_labels)))
 
+def dependency_note(engine,preset):
+ """Read-only asset inventory; enumerate all scene references, never audio."""
+ captures=[];irs=[];warnings=[]
+ def values(model,index):
+  param=next((p for i,p in enumerate(model.params) if (p.index if p.HasField('index') else i)==index),None)
+  return [v.string_value if v.WhichOneof('value')=='string_value' else '' for v in param.param_values] if param else []
+ for ri,row in enumerate(preset.chains):
+  for ci,model in enumerate(row.models):
+   location=f"Row {(row.row if row.HasField('row') else ri)+1}, block {(model.column if model.HasField('column') else ci)+1}"
+   if model.hash in (14000,14001):
+    for key in set(values(model,5))-{''}:captures.append(dict(key=key,location=location,version='2' if model.hash==14001 else '1'))
+   if model.hash in range(29001,29009):
+    for slot,index,nameindex in [(1,2,22),(2,10,23)]:
+     keys=values(model,index);names=values(model,nameindex)
+     for n,key in enumerate(keys):
+      if key and key not in ('0','none'):irs.append(dict(key=key,name=names[min(n,len(names)-1)] if names else '',location=location,slot=slot))
+ capture_names={};ir_names={}
+ if captures:
+  try:
+   from pedalbridge.qc_engine.capture_library import records
+   capture_names={e.key:e.name for e in records(engine).files if e.key and e.name}
+  except Exception:warnings.append('Capture library names could not be read. Reference IDs are listed; verify these on the source pedal.')
+ if irs and any(not item['name'] for item in irs):
+  try:ir_names={e.key:e.name for e in engine.q.list_irs(timeout=6) if e.key and e.name}
+  except Exception:warnings.append('Some IR names could not be read. Reference IDs are listed; verify these on the source pedal.')
+ lines=['QCPad preset dependencies',f'Preset: {preset.name or engine.snapshot.get("name", "Preset")}',f'CorOS: {engine.firmware}','','The .qcpreset contains references, not Capture or IR audio. Install the same assets on the destination pedal before using it.','']
+ for title,items,names in [('Neural Captures',captures,capture_names),('Impulse responses (IRs)',irs,ir_names)]:
+  lines.append(title+':')
+  if not items:lines.append('  No references found in supported Capture/IR Loader blocks.')
+  seen=set()
+  for item in items:
+   identity=(item['key'],item['location'],item.get('slot'))
+   if identity in seen:continue
+   seen.add(identity);name=item.get('name') or names.get(item['key']) or 'Name unavailable'
+   lines.extend([f'  {name}',f'    Reference ID: {item["key"]}',f'    {item["location"]}'+(f", IR slot {item['slot']}" if 'slot' in item else f", Capture V{item['version']}")])
+  lines.append('')
+ lines+=warnings+['','Only references in supported Capture and IR Loader blocks are inventoried. This note is informational; it does not grant asset licenses or bundle audio.','Original IR WAVs retained from QCPad imports can be exported separately from the IR library. Existing pedal-only IR audio and Capture files cannot currently be downloaded by QCPad.']
+ return '\n'.join(lines)+'\n'
+
 def export(engine):
  engine.refresh();p=engine.preset;raw=p.SerializeToString(deterministic=True)
  if len(raw)>MAX_PAYLOAD:raise FeatureRejected('Preset is too large for an individual file.')
  source=next((f for f in engine.snapshot.get('directory',[]) if f['key'].rstrip('/')==engine.snapshot.get('folder','').rstrip('/')),{})
  instrument=next((e.get('instrument',0) for e in source.get('entries',[]) if e['index']==engine.snapshot.get('position')),0)
  document=dict(instrument=instrument,format=FORMAT,version=SCHEMA,firmware=engine.firmware,name=engine.snapshot.get('name') or p.name or 'Preset',payload=base64.b64encode(raw).decode(),sha256=hashlib.sha256(raw).hexdigest(),assets='references-only')
+ note=dependency_note(engine,p);document['dependencyNote']=note
  content=json.dumps(document,ensure_ascii=False,indent=2)+'\n';name=re.sub(r'[\\/:\x00-\x1f]','_',document['name']).strip()[:60] or 'Preset'
- return dict(filename=name+'.qcpreset',text=content,bytes=len(content.encode()))
+ return dict(filename=name+'.qcpreset',text=content,bytes=len(content.encode()),dependencyFilename=name+' - Dependencies.txt',dependencyText=note)
 
 def decode(content,firmware,allowed):
  if not isinstance(content,str) or len(content.encode())>MAX_DOCUMENT:raise FeatureRejected('Preset file exceeds the size limit.')

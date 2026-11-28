@@ -1,3 +1,23 @@
+## PedalBridge0.4.12(17) — public Mac/Pi installation and preset notes
+
+Free and open source (MIT). Mac and Raspberry Pi installer downloads are provided
+through GitHub Releases. See [installation instructions](docs/INSTALL.md). The Pi
+package installs on an already working 64-bit Raspberry Pi OS; it does not flash
+storage, replace SSH logins or include developer accounts. New hotspot credentials
+are generated on the destination Pi; existing Wi-Fi and helper identity are kept.
+No account, Codex login, token, private key or saved runtime config is bundled.
+
+QCPad preset exports now include an informational Capture/IR dependency note with
+readable names, exact reference IDs and block/slot locations across scenes. The
+note is included in the portable file and supplied to tablet/desktop hosts for a
+sidecar export. Audio is not bundled; pedal-only IR/Capture downloads remain
+unavailable. Native write/readback behavior is unchanged.
+
+211 helper tests and the signed Mac build pass. The new generic Pi install script
+is syntax/guard tested; installation on a fresh physical Pi is still pending. The
+owner's running Pi, pedal state and studio audio were not changed for this work.
+The Windows helper remains planned, not included in this release.
+
 ## PedalBridge0.4.11(16) / QCPad0.10.0(29) — local IR WAV import and retained-original export
 
 Local Librarian → IR library now imports mono48kHz WAVs (PCM8/16/24/32 or
