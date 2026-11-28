@@ -5,10 +5,15 @@ from pyquadcortex.protocol import values
 class FeatureRejected(ValueError):pass
 
 ACTIONS={'captureFolders','captureCreateFolder','captureMove','captureCopy','captureLibrary','captureAssign','undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryCopy','libraryRename','libraryBatchStep','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign','irFileBegin','irFileChunk','irFilePreview','irFileCancel','irFileImport','irFileExport','twoTrackState','twoTrackControl','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel','presetFileImport'}
-ATOMIC={'parameter','bypass','sceneMode','expression'}
 
 def fingerprint(engine):
  p=engine.preset;root=type(p)();root.CopyFrom(p)
+ # The firmware may materialize explicit default map entries after reassigning a
+ # block. Missing means latching/default label, exactly as explicit False/empty.
+ for field,default in [('stomp_is_momentary',False),('stomp_labels',''),('single_stomp_labels','')]:
+  entries=getattr(root,field)
+  for key in list(entries):
+   if entries[key]==default:del entries[key]
  for key in ('chains','hash','date','created_version','modified_version','model_update_notifications','layout_code_1','layout_code_2','recompile_code_1','recompile_code_2'):root.ClearField(key)
  rows=[]
  for ri,row in enumerate(p.chains):
@@ -25,16 +30,7 @@ def fingerprint(engine):
   rows.append((r,c.SerializeToString(deterministic=True).hex(),models))
  return hashlib.sha256(json.dumps([root.SerializeToString(deterministic=True).hex(),rows],separators=(',',':')).encode()).hexdigest()
 
-class History:
- def __init__(self):self.undo=[];self.redo=[];self.current=None;self.scope=None
- def sync(self,engine):
-  scope=(engine.snapshot.get('folder'),engine.snapshot.get('position'));current=fingerprint(engine)
-  if scope!=self.scope or self.current is not None and current!=self.current:self.undo.clear();self.redo.clear()
-  self.current=current;self.scope=scope
- def view(self):return dict(canUndo=bool(self.undo),canRedo=bool(self.redo))
- def record(self,before,after,action):
-  if before==after:return
-  self.redo.clear();self.undo.append((before,after,action));self.current=after
+from pedalbridge.qc_engine.edit_history import History
 
 def history(engine):
  if not hasattr(engine,'edit_history'):engine.edit_history=History()
@@ -90,12 +86,8 @@ def command(engine,b):
   from pedalbridge.qc_engine.global_eq import command as eq_command
   return eq_command(engine,b)
  if action in ('undo','redo'):
-  h=history(engine);h.sync(engine);stack=h.undo if action=='undo' else h.redo
-  if not stack:raise FeatureRejected('No confirmed QCPad edit is available to '+action+'.')
-  item=stack[-1];target=item[0] if action=='undo' else item[1]
-  getattr(engine.q,action)()
-  wait(engine,lambda:fingerprint(engine)==target,'The pedal did not confirm '+action+'.')
-  stack.pop();(h.redo if action=='undo' else h.undo).append(item);h.current=target
+  from pedalbridge.qc_engine.edit_history import restore
+  return restore(engine,action)
  elif action in ('sceneLabel','sceneColor'):
   scene=scene_number(b.get('scene'))
   if action=='sceneLabel':

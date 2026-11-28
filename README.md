@@ -1,3 +1,10 @@
+## PedalBridge0.5.0
+
+QCPad preset history now includes structural edits with complete private
+before/after state and readback, without a64-edit cutoff. Requires QCPad0.13.0
+for the matching platform release. Globals/library-file operations and2-Track
+are outside preset history. See docs/VALIDATION.md for hardware checks and limits.
+
 ## Public downloads and platform delivery
 
 The repository is now public. See [platform delivery receipts](docs/PLATFORM_DELIVERY.md)

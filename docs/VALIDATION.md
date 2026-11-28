@@ -1,3 +1,23 @@
+## Complete QCPad preset history — PedalBridge0.5.0, November28,2026
+
+The shared editor now journals complete private before/after preset states,
+including structural edits.94 mixed hardware edits passed full native semantic
+Undo/Redo and re-Undo readback on a new spare; new-edit branching and save/load
+boundaries passed. Capture deletion/replacement restored adjusted settings without
+changing library files. Actual Android host over Bluetooth passed delayed
+Undo/Redo and full-row exchange restoration. These are native transport tests,
+not automated finger-gesture evidence. Preserve exact device/context, private
+backup, no-replay and complete readback guards. Missing Capture references and
+hidden2-Track are refused before destructive restoration. Globals/library file
+operations are outside preset history. Clean offline restarts conservatively
+establish a new boundary; matching dirty journals can be restored.
+
+Additional native qualification passed gate/output/splitter/mixer, scene-following
+bypass, expression bypass, stomp label/momentary/unassign, time signature and beat
+accents. Splitter controls require measured native address setters; tempo signature
+must precede restoration of all beat accents. The94-edit full mixed regression
+passed again after both corrections.146QCPad/228helper Python tests pass.
+
 ## Android Bluetooth hardware checks - November27,2026
 
 PedalBridge0.4.13(18): actual TCL Android read checks passed. Normal

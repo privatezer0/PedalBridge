@@ -14,7 +14,7 @@ class MoveRejected(ValueError):
 
 class Backend:
  def __init__(self,private,connector=None,trace_enabled=False):
-  self.trace_enabled=trace_enabled
+  self.trace_enabled=trace_enabled;self.history_reset=0
   self.mode_revision=0;self.refreshed_at=0;self.frame_counts=collections.Counter();self.frame_events=collections.deque(maxlen=128);self.performance={"mode":None,"gigView":None,"tuner":None};self.events=collections.deque(maxlen=96);self.event_lock=threading.Lock();self.connector=connector or protocol.connect;self.private=private;self.lock=threading.RLock();self.snapshot={'connected':False,'transport':'bridge','message':'Connecting to Quad Cortex over USB…','rows':[]};self.q=None;self.catalog=[];self.folders={};self.capture_folders={};self.folder_lock=threading.Lock();self.position=None;self.scene=0;self.changed=threading.Event();self.selected=None;self.revision=0;self.running=True;self.tuner_active=False
   self.worker=threading.Thread(target=self.run,daemon=True);self.worker.start()
  def prepare_transport(self,transport):transport.add_listener(self.listen)
@@ -35,6 +35,11 @@ class Backend:
    if isinstance(m,pa.ModeMessage) and m.HasField('mode'):self.performance['mode']=int(m.mode);self.mode_revision+=1
    if isinstance(m,pa.ShowGigViewMessage):self.performance['gigView']=bool(m.show)
    if isinstance(m,pa.ShowTunerMessage):self.performance['tuner']=bool(m.show)
+  # Unsolicited pedal save/load starts a new journal boundary even if the tone
+  # bytes are identical. Correlated inspection replies cannot clear history.
+  if not getattr(m,'request_id',0):
+   if isinstance(m,pa.SetlistPositionMessage) and m.action==pa.MessageAction.UPDATE:self.history_reset+=1
+   if isinstance(m,pa.RecallPresetMessage) and m.reason==pa.RecallPresetReason.SAVE:self.history_reset+=1
   # No blocking calls on the HID receive thread.
   if isinstance(m,pa.FileMessage) and m.folder.key:
    f=m.folder
@@ -53,7 +58,7 @@ class Backend:
     self.q=self.connector(profile=profiles.QuadCortex41,support=Support.EXPERIMENTAL,before_handshake=self.prepare_transport,initial_file_listing=True)
     with self.lock:
      self.edit_history=editor_features.History();self.clipboard=None;self.calibration_session=None;self.file_stage=None;self.ir_stage=None;self.ir_device=None;self.library_batch=None;self.capture_cache=None
-     version=self.q.version();self.firmware=version.zenos_git_hash
+     version=self.q.version();self.firmware=version.zenos_git_hash;self.history_device=hashlib.sha256(str(version.device_serial_number).encode()).hexdigest()
      self.midi_settings=self.q.settings()
      if self.performance['mode'] is None:
       try:
@@ -128,20 +133,22 @@ class Backend:
  def command(self,b,*,fresh_context=False):
   with self.lock:
    h=editor_features.history(self)
-   if hasattr(self,'preset'):h.sync(self)
-   before=h.current;action=b.get('action');self.editing_feature=True
+   if getattr(self,'preset',None) is not None:h.sync(self)
+   from pedalbridge.qc_engine.edit_history import State,PRESET_EDITS
+   before=State.capture(self) if getattr(self,'preset',None) is not None else None
+   self._history_before=None;action=b.get('action')
+   if h.blocked and action in PRESET_EDITS:raise editor_features.FeatureRejected('An earlier edit was not confirmed. Refresh and review the pedal before editing.')
+   self.editing_feature=True
    try:result=self._command(b,fresh_context=fresh_context)
    except editor_features.FeatureRejected:raise
    except Exception:
-    h.undo.clear();h.redo.clear();raise
+    h.invalidate();raise
    finally:self.editing_feature=False
-   if hasattr(self,'preset'):
-    after=editor_features.fingerprint(self)
-    atomic=action in editor_features.ATOMIC or action=='move' and b.get('row')==b.get('toRow')
-    if atomic:h.record(before,after,action)
-    elif action in ('save','recall','globalEQSet','globalEQBypass','physicalIOSet','calibrationStart','calibrationSave') or action not in ('undo','redo') and before!=after:h.undo.clear();h.redo.clear();h.current=after
-    scope=(self.snapshot.get('folder'),self.snapshot.get('position'))
-    if h.scope!=scope:h.undo.clear();h.redo.clear();h.current=after;h.scope=scope
+   if getattr(self,'preset',None) is not None:
+    before=self._history_before or before;after=State.capture(self)
+    if action in ('save','recall','presetFileImport') or action=='refresh' and h.blocked or h.scope!=h._scope(self) or str(action).startswith('library') and before.preset().name!=after.preset().name:h.checkpoint(self)
+    elif action not in ('undo','redo'):
+     h.was_dirty=self.snapshot.get('dirty');h.record(before,after,action)
     if isinstance(result,dict) and 'rows' in result:result={**result,**h.view()};self.snapshot.update(h.view())
    return result
  def _command(self,b,*,fresh_context=False):
@@ -156,6 +163,9 @@ class Backend:
      self.refresh(self.preset)
      if context.get('scene')!=self.scene:raise editor_features.FeatureRejected('The pedal changed scenes. Refresh before editing.')
 
+   from pedalbridge.qc_engine.edit_history import State
+   if getattr(self,'preset',None) is not None:
+    editor_features.history(self).sync(self);self._history_before=State.capture(self)
    if type(b.get('row')) is int and type(b.get('col')) is int and action not in ('remove','model','select'):
     guarded=self.model_at(self.preset,b['row'],b['col'])
     if guarded is not None and guarded.hash==27002:raise editor_features.FeatureRejected('This hidden 2-Track model is not supported on the current firmware. No control was sent.')
