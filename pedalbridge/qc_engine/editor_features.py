@@ -4,7 +4,7 @@ from pyquadcortex.protocol import values
 
 class FeatureRejected(ValueError):pass
 
-ACTIONS={'captureFolders','captureCreateFolder','captureMove','captureCopy','captureLibrary','captureAssign','undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryCopy','libraryRename','libraryBatchStep','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign','twoTrackState','twoTrackControl','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel','presetFileImport'}
+ACTIONS={'captureFolders','captureCreateFolder','captureMove','captureCopy','captureLibrary','captureAssign','undo','redo','sceneLabel','sceneColor','sceneCopy','sceneSwap','sceneMode','expression','laneParameter','split','routing','globalEQ','globalEQSet','globalEQBypass','physicalIO','physicalIOSet','blockScene','copyBlock','pasteBlock','clipboard','stompConfig','unassign','expressionBypass','performanceInfo','tempoParameter','tempoBeat','libraryBatchPreview','libraryBatchState','libraryBatchCancel','libraryBrowse','libraryCreate','libraryDeleteFolder','libraryMove','libraryCopy','libraryRename','libraryBatchStep','libraryDelete','calibrationState','calibrationStart','calibrationSave','looperState','looperControl','librarySpecial','libraryLocate','libraryFavorite','irLibrary','irAssign','irFileBegin','irFileChunk','irFilePreview','irFileCancel','irFileImport','irFileExport','twoTrackState','twoTrackControl','presetExport','presetFileBegin','presetFileChunk','presetFilePreview','presetFileCancel','presetFileImport'}
 ATOMIC={'parameter','bypass','sceneMode','expression'}
 
 def fingerprint(engine):
@@ -71,6 +71,8 @@ def command(engine,b):
  if action in preset_files.ACTIONS:return preset_files.command(engine,b)
  from pedalbridge.qc_engine import capture_library
  if action in capture_library.ACTIONS:return capture_library.command(engine,b)
+ from pedalbridge.qc_engine import ir_files
+ if action in ir_files.ACTIONS:return ir_files.command(engine,b)
  from pedalbridge.qc_engine import ir_features
  if action in ir_features.ACTIONS:return ir_features.command(engine,b)
  from pedalbridge.qc_engine import looper_features

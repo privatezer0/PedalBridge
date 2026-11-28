@@ -1,3 +1,64 @@
+## PedalBridge0.4.11(16) / QCPad0.10.0(29) — local IR WAV import and retained-original export
+
+Local Librarian → IR library now imports mono48kHz WAVs (PCM8/16/24/32 or
+float32, up to512KiB). Preview explicitly describes1024-sample trim/padding.
+No resampling/normalization; reject unsupported channels/rates, malformed audio,
+nonfinite/out-of-range samples, silent processed window and duplicate name/audio.
+Checksummed ordered bounded staging, device scope and single-use previews precede
+one request-correlated native CREATE. Fresh listing readback protects every prior
+IR record and the current live tone. A missing acknowledgement triggers only reads,
+never a repeated CREATE. The native processed-audio key permits duplicate protection
+before sending; the exact source is retained privately before that one write.
+
+**Export original WAV** writes the byte-identical retained QCPad import to Files
+or Share/AirDrop. It is scoped to the helper and physical pedal, key and name, with
+SHA256 integrity checks. Existing pedal-only IRs have export disabled: targeted
+READs of the successful official test IR returned metadata, no audio payload.
+This is not a general pedal WAV extractor. Other sample rates/stereo conversion,
+Cortex Cloud and Capture recording are outside this increment. See
+[IR file format, limitations and transfer evidence](https://github.com/privatezer0/QCPad/blob/main/docs/IR_FILES.md).
+
+Observed official Cortex Control4.1.0 → CorOS4.1.1 synthetic import established the
+actual float32 WAV envelope (including JUCE's unusual RIFF size),1024 samples and
+native key derivation. Only a private debug copy was instrumented temporarily;
+installed official app and its byte-identical settings, OS protections and audio
+routing remained unchanged. Proxy/third-party executable/raw traces stay private.
+
+Native QCPad imports and exact original exports passed; duplicate waveform under
+another name rejected before overwrite. Regression checks on newly verified empty
+spares passed bypass undo/redo, isolated numeric undo, Scene/EXP/copy, bypass follows
+Scenes, occupied swaps, actual Lite IR Loader assignment, deep clipboard, matching
+version downloaded Capture loads and individual preset export/decode. EQ/I/O/MIDI
+controls and stopped Looper runtime were read back unchanged; only storage usage
+telemetry differs while test IRs exist. Complete original tone and other saved
+preset listings/Capture libraries were restored; exact own spares removed.
+
+Regression boundaries: full IR Loader insertion on the original dense row was
+safely refused by the QC; a Lite loader on the other DSP row succeeded. One rapid
+mixed-history numeric undo check did not confirm and was stopped without replay;
+scoped bypass/MIX undo checks after a fresh own-spare recall passed. This does not
+qualify arbitrary native history grouping. Full-row browser automation remains in
+the suite; this increment's live swap used occupied positions rather than a newly
+filled8-block row.2-Track remains disabled; direct-iPad/Mac USB and physical
+expression calibration are not newly qualified by Pi/BLE regression results.
+
+123QCPad and209helper Python tests pass. Existing complete browser regression and
+new IR preview/chunk/import/source-export gating/Files/Share checks pass at both
+1024×768 and1366×999. Actual iPad and final installer delivery are recorded below.
+
+Final hardware restoration independently passed: all three exact generated test
+IRs were deleted once with native confirmation, restoring the original empty
+loadable IR library. Original Capture/Downloads records, complete live tone,
+EQ/I/O/MIDI controls and stopped Looper state match the private starting snapshots;
+only own spare entries were removed. No owner files or studio settings changed.
+
+Signed build29 is installed on iPad Pro. iPadOS twice refused launch because the
+device is locked. Therefore the new actual-iPad WAV/Files/Share check is PENDING,
+not passed; the owner was notified while packaging continued unattended. The new
+DEBUG test is ready with generated audio and full live-tone SHA checks. Browser
+and native Pi tests do not substitute for that final physical-device check.
+
+
 ## PedalBridge 0.4.10 (15) / QCPad 0.9.1 (28) — grid gestures and complete local Capture list
 
 Tap an occupied block to show controls/model browser; tap it again to close both.

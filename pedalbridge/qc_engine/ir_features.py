@@ -6,7 +6,9 @@ ACTIONS={'irLibrary','irAssign'}
 LOADERS=set(range(29001,29009))
 def library(engine):return engine.q.list_irs(timeout=6)
 def command(engine,b):
- if b['action']=='irLibrary':return dict(entries=[dict(key=e.key,name=e.name) for e in library(engine) if e.key and e.name])
+ if b['action']=='irLibrary':
+  from pedalbridge.qc_engine.ir_files import original
+  return dict(entries=[dict(key=e.key,name=e.name,exportAvailable=original(engine,e) is not None) for e in library(engine) if e.key and e.name])
  cell,old=block(engine,b)
  if old.hash not in LOADERS:raise FeatureRejected('Select an IR Loader block first.')
  slot=b.get('slot')
