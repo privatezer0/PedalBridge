@@ -1,3 +1,8 @@
+## Public downloads and platform delivery
+
+The repository is now public. See [platform delivery receipts](docs/PLATFORM_DELIVERY.md)
+for Mac/Android or Mac/Pi downloads, checksums and actual qualification limits.
+
 ## PedalBridge0.4.12(17) — public Mac/Pi installation and preset notes
 
 Free and open source (MIT). Mac and Raspberry Pi installer downloads are provided
