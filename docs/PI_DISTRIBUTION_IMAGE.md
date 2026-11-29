@@ -39,10 +39,10 @@ Hotspot credentials are generated separately on each destination, never in Git.
 
 ## Remaining gates
 
-The source policy tests and shell syntax checks pass. **A new image has not yet
-been built or boot-qualified from this recipe.** The downloadable setup-file wizard,
-ARM64 build execution, Imager customization receipt, secret audit of the complete
-image, actual Pi5 boot/SSH/radio/USB tests and reboot persistence are still required.
+The source policy tests and shell syntax checks pass. The candidate build receipt below records current progress; physical boot remains
+unqualified. The downloadable setup-file wizard and ARM64 build/audit have since passed the
+checks recorded below. Imager customization, actual Pi5 boot/SSH/radio/USB tests
+and reboot persistence are still required.
 A spare card is needed for physical acceptance; the owner's working card must not
 be rewritten. A VM boot cannot qualify Pi firmware or its Bluetooth/Wi-Fi radio.
 Do not publish a candidate as a ready-to-use image before these checks pass.
@@ -50,3 +50,24 @@ Do not publish a candidate as a ready-to-use image before these checks pass.
 Official starting points:
 [Raspberry Pi Imager](https://www.raspberrypi.com/documentation/computers/imager.html),
 [headless setup](https://www.raspberrypi.com/documentation/computers/getting-started.html).
+
+## Candidate build receipt — November 28, 2026
+
+The new recipe has now built an 8 GiB candidate in an isolated ARM64 Linux VM.
+Official compressed base checksum was retrieved from Raspberry Pi and matched;
+the extracted stock base also matched its recorded checksum. Offline ext4 checking
+passed after final unmount. Product image SHA256:
+`1ff22a3e2c7401541d6241ce37083a737ad9e2249ff5c36f3ec15a9e66a113a0`.
+The copy brought back to the Mac matches that complete hash.
+
+Fourteen read-only audit checks passed: only the official locked/nologin placeholder,
+no owner homes/SSH authorization/host keys/Wi-Fi profiles/helper identity/Codex login,
+empty machine ID, dashboard off, helper enabled, cloud-init preserved, fixed root and
+Pi5 firmware present. ARM64 native dependency imports also passed using the same
+PYTHONPATH as the service. The official stock image contains a locked `pi` UID1000
+placeholder; it is allowed only while disabled, and cannot satisfy guided owner
+setup until Imager configures a usable login. No existing Pi card was written.
+
+This receipt supersedes the earlier “not yet built” gate; image boot/Imager/radio,
+actual Pi5 USB acceptance and reboot persistence remain unqualified. The candidate
+stays in private development storage, not the public downloads or release mirrors.
