@@ -20,3 +20,19 @@ source hashes were verified. It installs onto an existing64-bit Raspberry Pi OS;
 it is not an SD-card image. It has not been exercised on a fresh physical Pi.
 The owner’s running Mac/Pi helper and audio/pedal settings were left unchanged.
 Both pedal adapters are included; no owner network or Codex account is bundled.
+
+## 2026-11-28 packaging and website work
+
+A guided Mac `.pkg` builder now requires Developer ID Application hardened-runtime
+signing and a Developer ID Installer identity, with optional Keychain-backed
+notarization/stapling. The local unsigned preview was built and expanded; it is
+not a public installer or release-mirror replacement. See [Mac installer](MAC_INSTALLER.md).
+
+The new `website/dist` static source is a private-preview download/guide site for
+QCPad, StadiumPad and PedalBridge. It contains original illustrative layouts,
+transport explanations, platform compatibility and interactive setup guidance.
+Private hosted deployment succeeded; desktop navigation/setup choices were checked.
+No beta invitation, new public audience, paid domain or release-ready claim.
+Domain selection and yearly budget await the owner. Public Pi-image and full USB
+TestFlight qualification remain open; existing public source links are development
+links. No credentials, owner presets, actual serial numbers or signup data included.
