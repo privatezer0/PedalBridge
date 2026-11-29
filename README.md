@@ -371,3 +371,10 @@ an official Line 6/Neural DSP product and is not endorsed by either company.
 ### Automatic Stadium connection
 
 Opening the Mac app automatically starts the helper, its Quad Cortex USB adapter, and the last saved Stadium connection. If no Stadium has been saved, QC can still connect. Stop Bridge, use Find Stadium to choose a unique result or enter an address, then restart to configure Stadium. Reopening the window does not override a deliberate Stop Bridge. If the saved pedal is offline, the running helper waits and retries its connection health checks without replaying commands.
+
+
+## Public beta acceptance
+
+Use the [beta acceptance checklist](docs/BETA_ACCEPTANCE.md) to record current-build
+results for each supported platform and connection. Not run and Blocked remain open;
+previous builds do not automatically qualify a release candidate.
