@@ -41,6 +41,13 @@ class DistributionSetupTests(unittest.TestCase):
   calls=[]
   def run(args,**kw):calls.append(args);return subprocess.CompletedProcess(args,10,stdout='')
   self.assertFalse(setup.retain_imager_home(run));self.assertFalse(any(c[1:3]==['connection','clone'] for c in calls))
+ def test_stock_firstboot_generates_unique_host_keys(self):
+  s=(root/'pi/distribution/install-root.sh').read_text()
+  self.assertIn("printf 'uninitialized\\n' > /etc/machine-id",s)
+  self.assertNotIn('truncate -s 0 /etc/machine-id',s)
+  self.assertIn('00-pedalbridge.preset',s)
+  self.assertIn('disable cockpit.socket',s)
+  self.assertIn('enable pedalbridge.service',s)
  def test_firstboot_does_not_cycle_with_cloud_final(self):
   # cloud-final is ordered AFTER multi-user.target by stock Raspberry Pi OS.
   # Our multi-user services must finish before that target can be reached.

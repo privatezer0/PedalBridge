@@ -102,3 +102,15 @@ stage), removing the cycle. Eight policy tests pass, 244 helper tests total.
 Candidate3 predates this fix and must not ship. A corrected image and actual boot
 acceptance remain required. The disposable VM fixture also needs SSH startup
 diagnosis; no VM SSH or physical Pi qualification is claimed.
+
+
+Native read-only inspection of the disposable VM root (after replaying its journal
+only on a copied filesystem file) found another image bug: the stock SSH host-key
+unit requires first-boot semantics, while an empty machine-id explicitly means
+not-first-boot. Installer now writes the standard `uninitialized` marker and an
+explicit preset for appliance services/dashboard-off, preserving stock SSH/login
+choices. No shared host keys are included. See systemd's primary documentation:
+https://freedesktop.org/software/systemd/man/devel/machine-id.html
+The test seed must also retain the stock `ssh_deletekeys: false`; the distro
+disables cloud-init key generation because its stock systemd unit generates keys.
+A corrected candidate and real boot acceptance are still required.

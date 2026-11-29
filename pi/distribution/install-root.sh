@@ -50,6 +50,12 @@ done
 systemctl disable cockpit.socket
 systemctl enable NetworkManager avahi-daemon bluetooth pedalbridge-image-firstboot.service pedalbridge.service pedalbridge-network-boot.service pedalbridge-network-watch.timer
 rm -f /etc/ssh/ssh_host_* /var/lib/systemd/random-seed
-truncate -s 0 /etc/machine-id
+# Stock SSH key generation uses ConditionFirstBoot=yes. An empty machine-id
+# deliberately means NOT first boot; retain the official first-boot semantics.
+printf 'uninitialized\n' > /etc/machine-id
+# systemd presets units during first boot. Preserve the appliance's explicit
+# policy without changing any stock SSH, login or home-network choices.
+install -d /etc/systemd/system-preset
+printf 'enable pedalbridge-image-firstboot.service\nenable pedalbridge.service\nenable pedalbridge-network-boot.service\nenable pedalbridge-network-watch.timer\ndisable cockpit.socket\n' > /etc/systemd/system-preset/00-pedalbridge.preset
 apt-get clean
 rm -rf /var/lib/apt/lists/*
