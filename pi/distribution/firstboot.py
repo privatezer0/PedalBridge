@@ -27,6 +27,27 @@ def prepare(root,admin,country):
     atomic(root/'etc/pedalbridge/setup-complete.json',json.dumps({'schema':1,'country':country})+'\n',0o600)
     return profile
 
+def retain_imager_home(run=subprocess.run):
+    """Copy only the active infrastructure profile into the helper's named slot.
+
+    Keep Imager's original profile and UUID untouched. Credentials remain local
+    in NetworkManager's protected store, never in commands or logs.
+    """
+    def query(args):
+        r=run(['nmcli','-g',*args],check=False,capture_output=True,text=True,timeout=10)
+        return r.stdout.strip() if r.returncode==0 else ''
+    saved=query(['connection.id','connection','show','pedalbridge-client'])
+    if saved!='pedalbridge-client':
+        import uuid
+        active=query(['GENERAL.CON-UUID','device','show','wlan0'])
+        try:active=str(uuid.UUID(active))
+        except ValueError:return False
+        mode=query(['802-11-wireless.mode','connection','show','uuid',active])
+        if mode not in ('','infrastructure'):return False
+        run(['nmcli','connection','clone','uuid',active,'pedalbridge-client'],check=True,capture_output=True,text=True,timeout=15)
+    run(['nmcli','connection','modify','pedalbridge-client','connection.autoconnect-priority','200'],check=True,capture_output=True,text=True,timeout=10)
+    return True
+
 def main():
     if os.geteuid()!=0:raise ValueError('First-boot service requires root')
     setup=json.loads(Path('/boot/firmware/pedalbridge-setup.json').read_text())
@@ -35,7 +56,10 @@ def main():
     # Typed commands only; no secrets in argv or journal output.
     subprocess.run(['visudo','-cf','/etc/sudoers.d/pedalbridge-dashboard'],check=True,capture_output=True)
     subprocess.run(['iw','reg','set',setup['country']],check=True,capture_output=True)
+    for radio in ('wifi','bluetooth'):
+        subprocess.run(['rfkill','unblock',radio],check=True,capture_output=True)
     subprocess.run(['nmcli','connection','load',str(profile)],check=True,capture_output=True)
+    retain_imager_home()
     subprocess.run(['chown','root:pedalbridge','/etc/pedalbridge','/etc/pedalbridge/config.json'],check=True)
     subprocess.run(['chmod','750','/etc/pedalbridge'],check=True)
     subprocess.run(['chmod','640','/etc/pedalbridge/config.json'],check=True)

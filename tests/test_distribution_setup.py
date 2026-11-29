@@ -1,5 +1,5 @@
 """Clean-image provisioning policy, entirely in temporary files; no live Pi writes."""
-import importlib.util,json,sys,tempfile,unittest
+import importlib.util,json,sys,tempfile,unittest,subprocess
 from pathlib import Path
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'pi'))
 spec=importlib.util.spec_from_file_location('distribution_firstboot',root/'pi/distribution/firstboot.py');setup=importlib.util.module_from_spec(spec);spec.loader.exec_module(setup)
@@ -25,10 +25,26 @@ class DistributionSetupTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    r=self.tree(d);(r/'etc/passwd').write_text('pi:x:1000:1000::/home/pi:/usr/sbin/nologin\n')
    with self.assertRaisesRegex(ValueError,'Imager'):setup.prepare(r,'pi','US')
+ def test_imager_home_is_copied_not_modified_or_logged(self):
+  calls=[];identifier='c8c71a11-9fc5-441c-8744-01be31f8af51'
+  def run(args,**kw):
+   calls.append(args)
+   if args[1:3]==['-g','connection.id']:return subprocess.CompletedProcess(args,10,stdout='')
+   if args[1:3]==['-g','GENERAL.CON-UUID']:return subprocess.CompletedProcess(args,0,stdout=identifier)
+   if args[1:3]==['-g','802-11-wireless.mode']:return subprocess.CompletedProcess(args,0,stdout='infrastructure')
+   return subprocess.CompletedProcess(args,0,stdout='')
+  self.assertTrue(setup.retain_imager_home(run))
+  self.assertIn(['nmcli','connection','clone','uuid',identifier,'pedalbridge-client'],calls)
+  modifications=[c for c in calls if c[:3]==['nmcli','connection','modify']]
+  self.assertEqual(len(modifications),1);self.assertEqual(modifications[0][3],'pedalbridge-client')
+ def test_no_active_home_does_not_guess_a_profile(self):
+  calls=[]
+  def run(args,**kw):calls.append(args);return subprocess.CompletedProcess(args,10,stdout='')
+  self.assertFalse(setup.retain_imager_home(run));self.assertFalse(any(c[1:3]==['connection','clone'] for c in calls))
  def test_owner_image_is_not_a_distribution_input(self):
   with tempfile.TemporaryDirectory() as d:
    with self.assertRaisesRegex(ValueError,'distribution image'):setup.prepare(d,'player','US')
  def test_no_owner_login_cloud_disable_or_root_growth_in_installer(self):
-  s=(root/'pi/distribution/install-root.sh').read_text();self.assertIn("shadow.get('pi','')",s);self.assertIn('resize_rootfs: false',s)
+  s=(root/'pi/distribution/install-root.sh').read_text();self.assertIn("shadow.get('pi','')",s);self.assertIn('resize_rootfs: false',s);self.assertIn('NetworkingEnabled=true',s);self.assertIn('WirelessEnabled=true',s)
   for forbidden in ['chpasswd','authorized_keys','cloud-init.disabled','useradd --create-home','auth.json']:self.assertNotIn(forbidden,s)
 if __name__=='__main__':unittest.main()

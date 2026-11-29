@@ -22,7 +22,9 @@ install -d -m 700 -o pedalbridge -g pedalbridge /var/lib/pedalbridge
 python3 -m venv /opt/pedalbridge/venv
 /opt/pedalbridge/venv/bin/pip install --disable-pip-version-check -r "$SOURCE/requirements.txt"
 python3 "$SOURCE/pi/configure-bluetooth.py"
-install -d /etc/pedalbridge /etc/systemd/system/pedalbridge.service.d
+install -d /etc/pedalbridge /etc/systemd/system/pedalbridge.service.d /var/lib/NetworkManager
+# Explicit offline radio readiness; never depend on first-boot network being up.
+printf '[main]\nNetworkingEnabled=true\nWirelessEnabled=true\nWWANEnabled=true\n' > /var/lib/NetworkManager/NetworkManager.state
 printf '{"host":"","port":2001,"route":"automatic"}\n' > /etc/pedalbridge/config.json
 for program in tablet_settings admin network_switch network_watch; do install -m 755 "$SOURCE/pi/$program.py" "/usr/local/sbin/pedalbridge-${program//_/-}"; done
 printf 'pedalbridge ALL=(root) NOPASSWD: /usr/local/sbin/pedalbridge-tablet-settings\n' > /etc/sudoers.d/pedalbridge-tablet-settings

@@ -71,3 +71,11 @@ setup until Imager configures a usable login. No existing Pi card was written.
 This receipt supersedes the earlier “not yet built” gate; image boot/Imager/radio,
 actual Pi5 USB acceptance and reboot persistence remain unqualified. The candidate
 stays in private development storage, not the public downloads or release mirrors.
+
+Source follow-up before the next candidate: first boot retains an active Imager
+home connection by cloning it locally into the helper's named profile (higher
+priority than the hotspot), preserving the original profile/UUID. Missing home Wi-Fi
+is never guessed. Native network/radio readiness is written offline; first boot
+unblocks the destination's Wi-Fi/Bluetooth after country selection. Seven setup
+policy tests pass. Candidate2 predates these follow-ups and must not be promoted;
+a fresh image build and physical acceptance are still required.
