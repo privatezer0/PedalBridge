@@ -1,0 +1,45 @@
+#!/bin/bash
+# Offline clean-image root only. Never run on an existing/owner Pi.
+set -euo pipefail
+[[ $(uname -m) == aarch64 && $EUID == 0 && -f /etc/pedalbridge-distribution-image ]]
+[[ ! -d /var/lib/pedalbridge/identity ]]
+# A stock unprovisioned image must have no regular owner account.
+if getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 {found=1} END {exit !found}'; then echo 'Choose an unprovisioned stock image, never an owner system.' >&2; exit 2; fi
+export DEBIAN_FRONTEND=noninteractive
+SOURCE=/opt/pedalbridge/source
+apt-get update
+apt-get install -y --no-install-recommends python3-venv python3-dev build-essential libasound2-dev libjack-jackd2-dev libhidapi-hidraw0 libusb-1.0-0 bluez avahi-daemon iw rfkill sudo network-manager cockpit-ws cockpit-bridge cockpit-system cockpit-networkmanager dnsmasq-base tzdata
+id pedalbridge >/dev/null 2>&1 || useradd --system --home-dir /var/lib/pedalbridge --shell /usr/sbin/nologin --groups audio,plugdev pedalbridge
+install -d -m 700 -o pedalbridge -g pedalbridge /var/lib/pedalbridge
+python3 -m venv /opt/pedalbridge/venv
+/opt/pedalbridge/venv/bin/pip install --disable-pip-version-check -r "$SOURCE/requirements.txt"
+python3 "$SOURCE/pi/configure-bluetooth.py"
+install -d /etc/pedalbridge /etc/systemd/system/pedalbridge.service.d
+printf '{"host":"","port":2001,"route":"automatic"}\n' > /etc/pedalbridge/config.json
+for program in tablet_settings admin network_switch network_watch; do install -m 755 "$SOURCE/pi/$program.py" "/usr/local/sbin/pedalbridge-${program//_/-}"; done
+printf 'pedalbridge ALL=(root) NOPASSWD: /usr/local/sbin/pedalbridge-tablet-settings\n' > /etc/sudoers.d/pedalbridge-tablet-settings
+chmod 440 /etc/sudoers.d/pedalbridge-tablet-settings
+visudo -cf /etc/sudoers.d/pedalbridge-tablet-settings
+for unit in pedalbridge-network-boot.service pedalbridge-network-watch.service pedalbridge-network-watch.timer; do install -m 644 "$SOURCE/pi/$unit" "/etc/systemd/system/$unit"; done
+install -m 644 "$SOURCE/pi/pedalbridge-live.service" /etc/systemd/system/pedalbridge.service
+install -m 644 "$SOURCE/pi/distribution/pedalbridge-image-firstboot.service" /etc/systemd/system/
+printf '[Unit]\nRequires=pedalbridge-image-firstboot.service\nAfter=pedalbridge-image-firstboot.service\n' > /etc/systemd/system/pedalbridge.service.d/10-clean-image.conf
+install -d /usr/share/cockpit/pedalbridge
+cp "$SOURCE/pi/cockpit/"* /usr/share/cockpit/pedalbridge/
+printf 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="152a", ATTRS{idProduct}=="880a", GROUP="pedalbridge", MODE="0660"\n' > /etc/udev/rules.d/70-pedalbridge-qc.rules
+install -d /etc/wireplumber/wireplumber.conf.d
+install -m 644 "$SOURCE/pi/80-pedalbridge-no-ble-midi.conf" /etc/wireplumber/wireplumber.conf.d/
+# Imager/cloud-init owns login, SSH keys, hostname and home Wi-Fi. Keep it intact.
+# Root stays within the offline-verified image, without first-boot resizing.
+install -d /etc/cloud/cloud.cfg.d
+printf 'growpart:\n  mode: off\nresize_rootfs: false\n' > /etc/cloud/cloud.cfg.d/99-pedalbridge-fixed-root.cfg
+for unit in pedalbridge-network-boot.service pedalbridge-network-watch.service; do
+ install -d "/etc/systemd/system/$unit.d"
+ printf '[Unit]\nRequires=pedalbridge-image-firstboot.service\nAfter=pedalbridge-image-firstboot.service\n' > "/etc/systemd/system/$unit.d/10-clean-image.conf"
+done
+systemctl disable cockpit.socket
+systemctl enable NetworkManager avahi-daemon bluetooth pedalbridge-image-firstboot.service pedalbridge.service pedalbridge-network-boot.service pedalbridge-network-watch.timer
+rm -f /etc/ssh/ssh_host_* /var/lib/systemd/random-seed
+truncate -s 0 /etc/machine-id
+apt-get clean
+rm -rf /var/lib/apt/lists/*

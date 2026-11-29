@@ -1,0 +1,15 @@
+[Unit]
+Description=Finish clean PedalBridge image setup
+Wants=NetworkManager.service
+After=NetworkManager.service cloud-final.service
+Before=pedalbridge.service pedalbridge-network-boot.service
+ConditionPathExists=!/var/lib/pedalbridge-image-ready
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/pedalbridge/source/pi/distribution/firstboot.py
+TimeoutStartSec=60
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

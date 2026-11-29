@@ -9,4 +9,4 @@ Compatibility describes intended routes and distinguishes beta qualification.
 Development release links go to the owner's existing public GitHub repositories.
 A custom domain is a pending owner choice; no domain purchase has been made.
 
-Preview locally with `python3 -m http.server 8792 --directory dist`.
+Preview locally with `python3 -m http.server 8792 --directory public`.

@@ -1,0 +1,30 @@
+"""Clean-image provisioning policy, entirely in temporary files; no live Pi writes."""
+import importlib.util,json,sys,tempfile,unittest
+from pathlib import Path
+root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'pi'))
+spec=importlib.util.spec_from_file_location('distribution_firstboot',root/'pi/distribution/firstboot.py');setup=importlib.util.module_from_spec(spec);spec.loader.exec_module(setup)
+class DistributionSetupTests(unittest.TestCase):
+ def tree(self,d):
+  r=Path(d)
+  for p,text in {'etc/pedalbridge-distribution-image':'1\n','etc/passwd':'player:x:1000:1000::/home/player:/bin/bash\n','usr/share/zoneinfo/iso3166.tab':'US\tUnited States\nCA\tCanada\n'}.items():
+   f=r/p;f.parent.mkdir(parents=True,exist_ok=True);f.write_text(text)
+  return r
+ def test_unique_credentials_generated_locally_and_retry_preserves_them(self):
+  with tempfile.TemporaryDirectory() as d:
+   r=self.tree(d);p=setup.prepare(r,'player','US');before=p.read_bytes();self.assertEqual(p.stat().st_mode&0o777,0o600)
+   setup.prepare(r,'player','US');self.assertEqual(p.read_bytes(),before)
+   self.assertNotIn('wifiPassword',(r/'etc/pedalbridge/setup-complete.json').read_text())
+   self.assertFalse((r/'var/lib/pedalbridge-image-ready').exists()) # only after actual service commands succeed
+ def test_unconfigured_account_or_country_writes_nothing(self):
+  for admin,country in [('root','US'),('missing','US'),('player','00'),('player','US\nexec')]:
+   with tempfile.TemporaryDirectory() as d:
+    r=self.tree(d)
+    with self.assertRaises(ValueError):setup.prepare(r,admin,country)
+    self.assertFalse((r/'etc/NetworkManager').exists())
+ def test_owner_image_is_not_a_distribution_input(self):
+  with tempfile.TemporaryDirectory() as d:
+   with self.assertRaisesRegex(ValueError,'distribution image'):setup.prepare(d,'player','US')
+ def test_no_owner_login_cloud_disable_or_root_growth_in_installer(self):
+  s=(root/'pi/distribution/install-root.sh').read_text();self.assertIn('getent passwd',s);self.assertIn('resize_rootfs: false',s)
+  for forbidden in ['chpasswd','authorized_keys','cloud-init.disabled','useradd --create-home','auth.json']:self.assertNotIn(forbidden,s)
+if __name__=='__main__':unittest.main()
