@@ -114,3 +114,21 @@ https://freedesktop.org/software/systemd/man/devel/machine-id.html
 The test seed must also retain the stock `ssh_deletekeys: false`; the distro
 disables cloud-init key generation because its stock systemd unit generates keys.
 A corrected candidate and real boot acceptance are still required.
+
+## Corrected candidate4 receipt — November28,2026
+
+Fresh official-base build includes the startup-order and first-boot identity fixes.
+Complete uncompressed8GiB SHA256 after transfer:
+`23807ae01c8c8d478ef85f14a5d4061c867eb9a164f46b86f394d1528d3f04d6`.
+Offline filesystem check,18 privacy/provisioning/firmware checks and ARM64 dependency
+imports pass.245 helper tests pass. No physical card was written.
+
+A separate disposable VM fixture, with private test-only Imager-equivalent boot
+configuration and a fresh test SSH key, reaches SSH. SSH survives reboot with strict
+host-key checking; the dashboard remains disabled. The fixture and its account/key
+are not in the product image. The stock networkd-online wait delays later services
+in this VM. Full helper first-boot setup does not complete there; actual Pi radios,
+helper startup, home/AP fallback, USB pedals and reboot acceptance remain pending.
+No actual Pi qualification follows from the VM's SSH result. Candidate4 remains
+private, outside public downloads and owner release mirrors. The working owner's
+Pi and all its settings/cards were left untouched.
