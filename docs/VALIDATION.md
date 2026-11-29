@@ -752,3 +752,22 @@ end-to-end Bluetooth latency measurements. This session performed no QC tone/sav
 writes. Full direct iPad USB qualification is separate and still pending a cable
 move. All94 helper tests pass, including metadata/descriptor rejection, partial
 HID write no-retry, single-owner/identity guards and compact changed-state delivery.
+
+## Pi preset dependency-note repair — November29, 2026
+
+The running0.5.1 Pi contained a stale `qc_engine/preset_files.py` missing the
+already implemented dependency-note exporter. Its preset import/export code
+otherwise matched the current module. With both editor clients idle and the Pi
+on stable power, the original module was backed up privately and the existing
+notes-only module installed atomically with before/after checksum guards. Only
+the helper service was restarted; no preset, audio, network, login or OS settings
+were changed. The advertised runtime remains0.5.1 plus this backport.
+
+Three focused dependency tests failed on the stale Pi module, then all ten
+preset-file/dependency tests passed against the installed module on the Pi.
+Coverage includes readable Capture and both IR-slot references across scenes,
+exact reference IDs/block locations, safe missing-name warnings, matching
+embedded/sidecar notes, unchanged native payload and empty-slot import guards.
+The update uses the existing tracked export implementation, not a new file
+format or asset/audio transfer. Final live iPad/Pi export verification is pending
+the owner's requested cable move; do not claim it from synthetic tests.
