@@ -79,3 +79,26 @@ is never guessed. Native network/radio readiness is written offline; first boot
 unblocks the destination's Wi-Fi/Bluetooth after country selection. Seven setup
 policy tests pass. Candidate2 predates these follow-ups and must not be promoted;
 a fresh image build and physical acceptance are still required.
+
+
+Candidate3 was built with the follow-ups above. Its complete 8GiB SHA-256 is
+`67202b7f51cbeb7602465839f5aaecc1302f4a0c5495625a6fadc6ee670d9bc3`.
+Sixteen read-only provisioning/radio-state checks and ARM64 dependency imports
+pass. The product has no owner accounts, home credentials, SSH authorized keys,
+Codex state or helper identity. It remains private and unqualified for distribution
+until fresh Imager setup, real Pi5 boot, radio, pedal USB and reboot tests pass.
+
+VM fixture troubleshooting found that this OS reads its cloud-init seed from the
+FAT boot volume. A separately attached CIDATA test disk was shadowed by the stock
+boot seed and left the locked user placeholder unchanged. Test-only SSH keys and
+setup files belong in a disposable boot fixture, never in the product image.
+The working owner's Pi and its card were not modified.
+
+
+Boot-fixture follow-up: the real stock unit ordering exposed a cycle: multi-user
+setup waited for cloud-final, while cloud-final waits for multi-user.target.
+First setup now waits for cloud-config (account creation already ran in the init
+stage), removing the cycle. Eight policy tests pass, 244 helper tests total.
+Candidate3 predates this fix and must not ship. A corrected image and actual boot
+acceptance remain required. The disposable VM fixture also needs SSH startup
+diagnosis; no VM SSH or physical Pi qualification is claimed.

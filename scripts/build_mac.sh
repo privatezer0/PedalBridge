@@ -32,12 +32,15 @@ info['CFBundleIconFile']='PedalBridge'
 PY
 python3 - "$APP" "$IDENTITY" <<'PY'
 import pathlib,subprocess,sys
-app=pathlib.Path(sys.argv[1]);magic={b'\xfe\xed\xfa\xce',b'\xce\xfa\xed\xfe',b'\xfe\xed\xfa\xcf',b'\xcf\xfa\xed\xfe',b'\xca\xfe\xba\xbe',b'\xbe\xba\xfe\xca',b'\xca\xfe\xba\xbf'}
+app=pathlib.Path(sys.argv[1]);identity=sys.argv[2]
+distribution=identity.startswith('Developer ID Application:')
+signing=['codesign','--force','--sign',identity]+(['--timestamp','--options','runtime'] if distribution else ['--timestamp=none'])
+magic={b'\xfe\xed\xfa\xce',b'\xce\xfa\xed\xfe',b'\xfe\xed\xfa\xcf',b'\xcf\xfa\xed\xfe',b'\xca\xfe\xba\xbe',b'\xbe\xba\xfe\xca',b'\xca\xfe\xba\xbf'}
 for p in app.rglob('*'):
  if p.is_file() and not p.is_symlink():
   with p.open('rb') as f:head=f.read(4)
-  if head in magic:subprocess.run(['codesign','--force','--sign',sys.argv[2],'--timestamp=none',str(p)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-subprocess.run(['codesign','--force','--sign',sys.argv[2],'--timestamp=none',str(app)],check=True)
+  if head in magic:subprocess.run(signing+[str(p)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+subprocess.run(signing+[str(app)],check=True)
 subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
 PY
 printf '%s\n' "$APP"

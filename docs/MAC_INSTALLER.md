@@ -28,3 +28,13 @@ identities but no Developer ID Application/Installer identities. Public signing,
 notarization and fresh-install acceptance remain blocked/pending; no claim that this
 preview is a signed release. Tests cover rejecting development signatures/private
 runtime data. The owner's working app has not been replaced by this preview.
+
+
+Signing follow-up: the owner approved creation of both Developer ID certificate
+types. Both certificates were issued and matched to separate private keys held
+only on the build Mac. `build_mac.sh` now uses a secure timestamp and hardened
+runtime on every nested Mach-O and the app when a Developer ID Application
+identity is selected; the development-signing path remains available. The full
+new build is waiting for macOS Keychain approval before signing can finish.
+Notarization and actual installation remain unqualified. No unsigned preview
+was promoted to a release or used to replace the working app.

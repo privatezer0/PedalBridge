@@ -1,7 +1,7 @@
 [Unit]
 Description=Finish clean PedalBridge image setup
 Wants=NetworkManager.service
-After=NetworkManager.service cloud-final.service
+After=NetworkManager.service cloud-config.service
 Before=pedalbridge.service pedalbridge-network-boot.service
 ConditionPathExists=!/var/lib/pedalbridge-image-ready
 
