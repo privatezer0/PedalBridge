@@ -16,7 +16,7 @@ def prepare(root,admin,country):
     if country not in countries:raise ValueError('Choose a valid Wi-Fi country in the setup wizard')
     if not re.fullmatch(r'[a-z_][a-z0-9_-]{0,31}',admin) or admin in ('root','pedalbridge'):raise ValueError('An owner login is required')
     rows=[line.split(':') for line in (root/'etc/passwd').read_text().splitlines()]
-    if not any(row[0]==admin and len(row)==7 and 1000<=int(row[2])<65534 for row in rows):raise ValueError('Finish Raspberry Pi Imager username and SSH setup first')
+    if not any(row[0]==admin and len(row)==7 and 1000<=int(row[2])<65534 and row[6] not in ('/usr/sbin/nologin','/bin/false') for row in rows):raise ValueError('Finish Raspberry Pi Imager username and SSH setup first')
     profile=root/'etc/NetworkManager/system-connections/pedalbridge-ap.nmconnection'
     if not profile.exists():
         configure(root,admin,{'ssid':'PedalBridge-'+secrets.token_hex(2).upper(),'wifiPassword':secrets.token_urlsafe(15)})

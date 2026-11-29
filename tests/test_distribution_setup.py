@@ -21,10 +21,14 @@ class DistributionSetupTests(unittest.TestCase):
     r=self.tree(d)
     with self.assertRaises(ValueError):setup.prepare(r,admin,country)
     self.assertFalse((r/'etc/NetworkManager').exists())
+ def test_stock_disabled_placeholder_is_not_an_owner_login(self):
+  with tempfile.TemporaryDirectory() as d:
+   r=self.tree(d);(r/'etc/passwd').write_text('pi:x:1000:1000::/home/pi:/usr/sbin/nologin\n')
+   with self.assertRaisesRegex(ValueError,'Imager'):setup.prepare(r,'pi','US')
  def test_owner_image_is_not_a_distribution_input(self):
   with tempfile.TemporaryDirectory() as d:
    with self.assertRaisesRegex(ValueError,'distribution image'):setup.prepare(d,'player','US')
  def test_no_owner_login_cloud_disable_or_root_growth_in_installer(self):
-  s=(root/'pi/distribution/install-root.sh').read_text();self.assertIn('getent passwd',s);self.assertIn('resize_rootfs: false',s)
+  s=(root/'pi/distribution/install-root.sh').read_text();self.assertIn("shadow.get('pi','')",s);self.assertIn('resize_rootfs: false',s)
   for forbidden in ['chpasswd','authorized_keys','cloud-init.disabled','useradd --create-home','auth.json']:self.assertNotIn(forbidden,s)
 if __name__=='__main__':unittest.main()

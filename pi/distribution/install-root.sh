@@ -3,8 +3,16 @@
 set -euo pipefail
 [[ $(uname -m) == aarch64 && $EUID == 0 && -f /etc/pedalbridge-distribution-image ]]
 [[ ! -d /var/lib/pedalbridge/identity ]]
-# A stock unprovisioned image must have no regular owner account.
-if getent passwd | awk -F: '$3 >= 1000 && $3 < 65534 {found=1} END {exit !found}'; then echo 'Choose an unprovisioned stock image, never an owner system.' >&2; exit 2; fi
+# Current official stock OS contains a locked pi/nologin placeholder. It is not
+# an owner login. Reject all enabled or additional regular accounts.
+python3 - <<'CHECK_BASE'
+from pathlib import Path
+shadow={r.split(':')[0]:r.split(':')[1] for r in Path('/etc/shadow').read_text().splitlines()}
+for line in Path('/etc/passwd').read_text().splitlines():
+ row=line.split(':')
+ if 1000<=int(row[2])<65534 and not (row[0]=='pi' and row[2]=='1000' and row[6]=='/usr/sbin/nologin' and shadow.get('pi','').startswith(('!','*'))):
+  raise SystemExit('Choose an unprovisioned stock image, never an owner system.')
+CHECK_BASE
 export DEBIAN_FRONTEND=noninteractive
 SOURCE=/opt/pedalbridge/source
 apt-get update
