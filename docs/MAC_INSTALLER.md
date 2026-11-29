@@ -38,3 +38,11 @@ identity is selected; the development-signing path remains available. The full
 new build is waiting for macOS Keychain approval before signing can finish.
 Notarization and actual installation remain unqualified. No unsigned preview
 was promoted to a release or used to replace the working app.
+
+
+The full Developer ID Application build and Developer ID Installer package now
+both pass signature validation, including a secure timestamp and hardened runtime.
+The package remains a private candidate. The expected PedalBridge notarization
+Keychain profile is absent; notarization credentials/setup and fresh-install
+acceptance are still required before public release. Signing keys/certificates
+are private build-machine state and are not included in source or installers.
