@@ -1,3 +1,19 @@
+## Mac USB coexistence —0.5.2(22), November28,2026
+
+Mac PedalBridge yields its exclusive QC HID connection while a direct QCPad worker
+holds the per-user advisory intent lock. Stadium stays running. Lock presence alone
+is insufficient; kernel-held ownership is required, and exit/crash releases it.
+Queued writes are rejected during ownership change, never replayed. Cleanup waits
+for an in-flight transaction and closes HID on its owning worker. Main-thread HID
+enumeration keeps the macOS HID runtime alive through worker shutdown.
+
+249 helper tests and169 QCPad Python tests pass. Actual Mac QCPad45 direct USB,
+spare controls/structural edits and restoration passed with the helper running;
+Stadium remained online while QC yielded. Actual official-editor takeover and
+explicit OK reconnect also passed. Existing presets and unsaved tone restored.
+This Mac fix is not a new Pi deployment or proof of all Bluetooth routes. The
+owner full iPad app remains intact; complete beta checklist gates remain open.
+
 ## Official-editor lifecycle follow-up — November28,2026
 
 233Python tests pass. New regressions exercise active QC handle close before pause,

@@ -14,7 +14,8 @@ class MoveRejected(ValueError):
  pass
 
 class Backend:
- def __init__(self,private,connector=None,trace_enabled=False):
+ def __init__(self,private,connector=None,trace_enabled=False,priority_owner=None):
+  self.priority_owner=priority_owner
   self.trace_enabled=trace_enabled;self.history_reset=0
   self.mode_revision=0;self.refreshed_at=0;self.frame_counts=collections.Counter();self.frame_events=collections.deque(maxlen=128);self.performance={"mode":None,"gigView":None,"tuner":None};self.events=collections.deque(maxlen=96);self.event_lock=threading.Lock();self.connector=connector or protocol.connect;self.private=private;self.lock=threading.RLock();self.snapshot={'connected':False,'transport':'bridge','message':'Connecting to Quad Cortex over USB…','rows':[]};self.q=None;self.catalog=[];self.folders={};self.capture_folders={};self.folder_lock=threading.Lock();self.position=None;self.scene=0;self.changed=threading.Event();self.selected=None;self.revision=0;self.running=True;self.tuner_active=False
   self.worker=threading.Thread(target=self.run,daemon=True);self.worker.start()
@@ -51,12 +52,20 @@ class Backend:
    with self.folder_lock:self.folders[f.key.rstrip('/')]=entry
   elif isinstance(m,pa.SceneMessage) and m.HasField('selected_scene'):self.scene=m.selected_scene;self.changed.set()
   elif isinstance(m,(pa.GridMessage,pa.RecallPresetMessage,pa.SetlistPositionMessage,pa.PresetDirtyMessage)):self.changed.set()
+ def priority_state(self):
+  if running_editor('qc'):
+   return dict(connected=False,transport='bridge',rows=[],officialEditor=True,message='Another editor is using Quad Cortex. Close any other editors on this system or other devices connected to the pedal, then tap OK to reconnect. Interrupted edits will not be resent.')
+  owner=getattr(self,'priority_owner',None)
+  if owner and owner():
+   return dict(connected=False,transport='bridge',rows=[],directEditor=True,message='Another editor is using Quad Cortex. Close any other editors on this system or other devices connected to the pedal, then tap OK to reconnect. Interrupted edits will not be resent.')
+  return None
  def run(self):
   while self.running:
    try:
-    if running_editor('qc'):
-     self.snapshot={'connected':False,'transport':'bridge','rows':[],'officialEditor':True,'message':'Cortex Control is open on the USB host. QCPad released the pedal so the official editor can connect. Close Cortex Control, then tap OK to reconnect.'}
-     time.sleep(.5);continue
+    priority=self.priority_state()
+    if priority:
+     with self.lock:self.snapshot=priority
+     time.sleep(.25);continue
     with self.event_lock:self.performance={'mode':None,'gigView':None,'tuner':None};self.mode_revision=0
     self.selected=None;self.capture_folders={};self.capture_folder_scan_at=-1000
     self.q=self.connector(profile=profiles.QuadCortex41,support=Support.EXPERIMENTAL,before_handshake=self.prepare_transport,initial_file_listing=True)
@@ -77,18 +86,23 @@ class Backend:
      stamp=str(time.time_ns());backup=self.private/('live-before-'+stamp+'.preset');backup.write_bytes(p.SerializeToString());backup.chmod(0o600)
      self.catalog=catalog_view(self.q.catalog);self.refresh(p)
     while self.running:
-     if running_editor('qc'):
-      self.snapshot={'connected':False,'transport':'bridge','rows':[],'officialEditor':True,'message':'Cortex Control is open on the USB host. QCPad released the pedal so the official editor can connect. Close Cortex Control, then tap OK to reconnect.'}
+     priority=self.priority_state()
+     if priority:
+      # Finish any in-flight command/readback before publishing suspension.
+      with self.lock:self.snapshot=priority
       break
      time.sleep(.15)
      if self.running and time.monotonic()-self.refreshed_at>.4:
       with self.lock:self.refresh()
-   except Exception:self.snapshot={'connected':False,'transport':'bridge','rows':[],'message':'Quad Cortex unavailable. Connect USB to PedalBridge and close Cortex Control; waiting…'}
+   except Exception as error:
+    guidance=getattr(error,'user_message',None)
+    self.snapshot={'connected':False,'transport':'bridge','rows':[],'message':guidance or 'Quad Cortex unavailable. Check the USB cable and close any other editors using this pedal, then tap OK to reconnect.','connectionGuidance':bool(guidance)}
    finally:
-    if self.q:
-     try:self.q.close()
-     except Exception:pass
-     self.q=None
+    with self.lock:
+     if self.q:
+      try:self.q.close()
+      except Exception:pass
+      self.q=None
    if self.running:time.sleep(2)
  def refresh(self,p=None):
   if p is None:p=self.q.read_current_preset(timeout=8)
@@ -138,8 +152,9 @@ class Backend:
   if not 0<=row<4 or not 0<=col<8:raise ValueError('Invalid grid cell.')
   model=self.model_at(self.preset,row,col);return targets.Block(row,col,model.hash if model else 0)
  def command(self,b,*,fresh_context=False):
-  if running_editor('qc'):raise ValueError('Cortex Control is open on the USB host. Close it, then tap OK to reconnect.')
   with self.lock:
+   priority=self.priority_state()
+   if priority:raise editor_features.FeatureRejected(priority['message'])
    h=editor_features.history(self)
    if getattr(self,'preset',None) is not None:h.sync(self)
    from pedalbridge.qc_engine.edit_history import State,PRESET_EDITS
@@ -310,5 +325,5 @@ class Backend:
   if self.tuner_active:
    try:self.midi('tuner',0)
    except Exception:pass
-  if self.q:self.q.close()
+  # The worker closes HID on its owning thread after the in-flight readback.
 

@@ -157,3 +157,12 @@ Raw research tracing is disabled normally. A local owner-only state marker
 remove it when finished. Never publish traces. Normal state listeners still process
 mode/scene/grid events without collecting raw payloads. Mac quit waits for child
 exit with a bounded watchdog targeting only its own process.
+
+### Local Mac USB ownership
+
+QCPad's direct worker holds a per-user advisory flock at the standard QCPad Mac
+application-support path. Mac PedalBridge checks whether it is actually held and
+yields QC only. USB detection and bridge mode do not claim it. A second direct
+worker fails clearly; crashes release the lock. This is local process cooperation,
+not a network API or authentication mechanism. All native identity/context and
+no-replay guards remain in place.

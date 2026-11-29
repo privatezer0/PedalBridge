@@ -2,6 +2,7 @@
 import asyncio,hashlib,json,secrets,threading,time,subprocess,platform
 from pathlib import Path
 from .qc_engine.backend import Backend,MoveRejected
+from .local_usb import direct_usb_requested
 from .qc_engine.editor_features import FeatureRejected
 from pyquadcortex import protocol
 from pyquadcortex.protocol import session,framing
@@ -50,7 +51,9 @@ def physical_key(d):
 
 class QuadCortex:
     def __init__(self,directory,midi_helper=None,trace_enabled=False):
-        self.midi_helper=midi_helper;self.lock=threading.RLock();self.device=None;self.physical=None;self.generation=secrets.token_hex(16);self.blocked=False;self.backend=Backend(Path(directory),connector=self.connect,trace_enabled=trace_enabled);self.backend.midi=self.midi
+        # Keep hidapi initialization on the long-lived host thread, not a short-lived worker.
+        if platform.system()=='Darwin':candidates()
+        self.midi_helper=midi_helper;self.lock=threading.RLock();self.device=None;self.physical=None;self.generation=secrets.token_hex(16);self.blocked=False;self.backend=Backend(Path(directory),connector=self.connect,trace_enabled=trace_enabled,priority_owner=direct_usb_requested);self.backend.midi=self.midi
     def connect(self,**kwargs):
         found=candidates()
         if len(found)!=1:raise RuntimeError('Connect exactly one Quad Cortex USB editor interface')
@@ -98,11 +101,11 @@ class QuadCortex:
                 import hid
                 present=bool(hid.enumerate(0x152a,0x880a))
             except Exception:present=False
-            if self.backend.snapshot.get('officialEditor'):return dict(connected=False,usbPresent=present,device=self.device,generation=self.generation,upstream='USB',officialEditor=True,message=self.backend.snapshot['message'],blocked=True)
-            return dict(connected=connected,usbPresent=connected or present,device=self.device,generation=self.generation,upstream='USB',message='Quad Cortex connected · USB' if connected else ('USB detected · editor unavailable' if present else 'Connect Quad Cortex USB to PedalBridge and close Cortex Control.'),blocked=self.blocked)
+            if self.backend.snapshot.get('officialEditor') or self.backend.snapshot.get('directEditor'):return dict(connected=False,usbPresent=present,device=self.device,generation=self.generation,upstream='USB',officialEditor=bool(self.backend.snapshot.get('officialEditor')),directEditor=bool(self.backend.snapshot.get('directEditor')),message=self.backend.snapshot['message'],blocked=True)
+            return dict(connected=connected,usbPresent=connected or present,device=self.device,generation=self.generation,upstream='USB',message='Quad Cortex connected · USB' if connected else ('USB detected · editor unavailable' if present else 'Connect Quad Cortex by USB to PedalBridge and close any other editors using the pedal.'),blocked=self.blocked)
     def valid(self,device,generation):
         state=self.status()
-        if state.get('officialEditor'):raise ValueError(state['message'])
+        if state.get('officialEditor') or state.get('directEditor'):raise ValueError(state['message'])
         if not state['connected'] or device!=self.device or generation!=self.generation:raise ValueError('Quad Cortex connection changed. Reconnect before editing.')
     def validate_context(self,body):
         b=self.backend;c=body.get('context');s=b.snapshot;action=body.get('action')
