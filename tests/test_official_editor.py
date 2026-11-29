@@ -18,7 +18,7 @@ class OfficialPriority(unittest.IsolatedAsyncioTestCase):
   target=Target('unused');target.host='previous';target.matrix=True;generation=target.generation
   with patch('pedalbridge.server.running_editor',return_value=True),patch('pedalbridge.server.stadium.identity',new_callable=AsyncMock) as probe:
    await target.refresh();self.assertIsNone(target.host);self.assertFalse(target.matrix);self.assertNotEqual(generation,target.generation)
-   self.assertTrue(target.status()['officialEditor']);self.assertIn('official editor',target.status()['message']);probe.assert_not_called()
+   self.assertTrue(target.status()['officialEditor']);self.assertIn('Close any other editors on this system or other devices',target.status()['message']);self.assertNotIn('Helix Stadium',target.status()['message']);probe.assert_not_called()
    generation=target.generation;await target.refresh();self.assertEqual(generation,target.generation)
 
  async def test_official_close_requires_new_identity_generation(self):

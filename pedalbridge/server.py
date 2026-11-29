@@ -44,7 +44,7 @@ def matrix_packets(command,properties):
 
 class Target:
     def __init__(self,host,port=2001,mode='automatic',midi=None):
-        self.configured_host=host;self.port=port;self.mode=mode;self.midi=midi;self.host=None;self.route=None;self.device=None;self.generation=secrets.token_hex(16);self.matrix=False;self.error='Finding Stadium';self.lock=asyncio.Lock();self.usb_host=None;self.usb_device=None;self.usb_checked=0;self.health_error=None;self.health_failures=0;self.last_health_failure=None;self.wifi_checked=0
+        self.configured_host=host;self.port=port;self.mode=mode;self.midi=midi;self.host=None;self.route=None;self.device=None;self.generation=secrets.token_hex(16);self.matrix=False;self.error='Finding Stadium';self.official_editor=False;self.lock=asyncio.Lock();self.usb_host=None;self.usb_device=None;self.usb_checked=0;self.health_error=None;self.health_failures=0;self.last_health_failure=None;self.wifi_checked=0
     async def usb_peer(self,expected,interfaces):
         # Only physical Stadium USB interfaces and existing neighbor entries.
         # Home Wi-Fi is never needed to verify this editor route.
@@ -70,8 +70,10 @@ class Target:
             if running_editor('stadium'):
                 if self.host or self.matrix:self.generation=secrets.token_hex(16)
                 self.host=None;self.matrix=False
-                self.error='Helix Stadium is open on the bridge Mac. PedalBridge released Stadium for the official editor. Close Helix Stadium, then tap OK to reconnect.'
+                self.official_editor=True
+                self.error='Another editor is using Stadium. Close any other editors on this system or other devices connected to the pedal, then tap OK to reconnect. Interrupted edits will not be resent.'
                 return
+            self.official_editor=False
             try:
                 interfaces=await asyncio.to_thread(usb_interfaces)
                 verified=await self.usb_peer(self.device,interfaces) if self.mode!='wifi' and interfaces else None
@@ -116,7 +118,7 @@ class Target:
                 if self.host or self.matrix:self.generation=secrets.token_hex(16)
                 self.host=None;self.matrix=False;self.error='Stadium is unavailable. Check Remote Access and its USB/Wi-Fi connection.'
     def status(self):
-        return {'protocol':1,'version':__version__,'connected':self.host is not None,'device':self.device,'generation':self.generation,'upstream':self.route,'matrix':self.matrix,'officialEditor':bool(self.error and self.error.startswith('Helix Stadium is open')), 'message':self.error or ('Stadium connected · '+self.route),'healthError':self.health_error,'healthFailures':self.health_failures,'lastHealthFailure':self.last_health_failure}
+        return {'protocol':1,'version':__version__,'connected':self.host is not None,'device':self.device,'generation':self.generation,'upstream':self.route,'matrix':self.matrix,'officialEditor':self.official_editor, 'message':self.error or ('Stadium connected · '+self.route),'healthError':self.health_error,'healthFailures':self.health_failures,'lastHealthFailure':self.last_health_failure}
 
 
 class Bridge:

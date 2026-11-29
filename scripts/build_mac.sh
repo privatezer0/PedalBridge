@@ -25,7 +25,7 @@ swiftc -O "$ROOT/mac/MIDI.swift" -o "$APP/Contents/Resources/pedalbridge-midi"
 swiftc -O "$ROOT/mac/QCMIDI.swift" -o "$APP/Contents/Resources/pedalbridge-qc-midi"
 python3 - "$APP" <<'PY'
 import pathlib,plistlib,sys
-app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.5.2',CFBundleVersion='22',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your pedals on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
+app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.5.2',CFBundleVersion='23',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your pedals on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
 info['NSBluetoothAlwaysUsageDescription']='Connect nearby tablets to your pedals over Bluetooth.'
 info['CFBundleIconFile']='PedalBridge'
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))

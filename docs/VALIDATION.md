@@ -1,3 +1,11 @@
+## Generic Stadium editor recovery — Mac0.5.2(23)
+
+Confirmed editor handoff now uses generic other-editor instructions with explicit
+OK reconnect. The officialEditor status is an explicit state flag, independent
+of display wording, so clients retain their interruption handling.249 helper tests
+pass, including release/no-probe and fresh identity after the editor closes.
+This wording update has not yet received a new physical Stadium handoff check.
+
 ## Mac USB coexistence —0.5.2(22), November28,2026
 
 Mac PedalBridge yields its exclusive QC HID connection while a direct QCPad worker
