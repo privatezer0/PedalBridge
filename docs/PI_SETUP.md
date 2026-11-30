@@ -3,9 +3,8 @@
 Start with **official Raspberry Pi OS Lite (64-bit)**. PedalBridge is a normal
 software installation; you do not need a special OS image.
 
-For cards supplied to other people, see [the generic stock-card setup](PI_STOCK_CARD.md).
-That card has SSH enabled and the installer files on its boot partition. No
-network, personal account/key or automatic PedalBridge installation is included.
+We distribute **only the software ZIP**, not an OS image or prepared SD card.
+You control your Pi's login, network and SSH setup.
 
 Use Raspberry Pi Imager to prepare the card, create your own login, enable SSH
 and give the Pi an initial internet connection. Use the official power supply.

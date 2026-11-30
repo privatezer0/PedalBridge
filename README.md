@@ -1,10 +1,10 @@
-## Generic Raspberry Pi setup card
+## Raspberry Pi — software ZIP only
 
-For distribution, use stock Raspberry Pi OS with SSH enabled and the user-run
-installer included. No personal Wi-Fi, login/key or automatic install is added.
-[Card setup and first-use instructions](docs/PI_STOCK_CARD.md).
-The generic image file has passed content checks; physical boot/setup is pending.
-The earlier personalized owner test card must not be distributed.
+Prepare your own official Raspberry Pi OS Lite (64-bit), login, network and SSH.
+Download **PedalBridge-Pi-Setup.zip**, extract it, open the PedalBridge folder and
+run `sudo bash install.sh`. The guide names and configures the helper and installs
+its software. No SD-card image or card kit is distributed.
+[Simple installation instructions](docs/PI_SETUP.md).
 
 ## Windows beta build
 

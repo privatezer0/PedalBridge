@@ -1,3 +1,9 @@
+# Withdrawn card experiment — not distributed
+
+The owner chose software-ZIP-only distribution on November 30, 2026. Do not
+publish or deliver an image/card kit. Use [PI_SETUP.md](PI_SETUP.md) instead.
+The following is historical file-check evidence, not the current delivery plan.
+
 # A generic PedalBridge setup card
 
 The distribution card uses official **Raspberry Pi OS Lite (64-bit)**. It adds

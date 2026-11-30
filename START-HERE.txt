@@ -1,0 +1,19 @@
+PEDALBRIDGE FOR RASPBERRY PI
+
+Prepare your own Raspberry Pi OS Lite (64-bit), login and network first.
+Set up SSH yourself if you want remote access.
+
+Open a terminal in this PedalBridge folder and run:
+
+    sudo bash install.sh
+
+The guide asks what to call your PedalBridge. Press Enter to keep your current
+Wi-Fi, or enter a different network and password if you want to change it.
+It installs PedalBridge and makes it start automatically when the Pi starts.
+Your existing Pi login and SSH settings are kept.
+
+When it says Ready, connect your pedal by USB and choose this helper in
+QCPad or StadiumPad > Preferences > PedalBridge.
+
+No OS image, personal account, Wi-Fi password, SSH key or Codex login is included.
+See docs/PI_SETUP.md for details and model compatibility.
