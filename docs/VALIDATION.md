@@ -846,6 +846,10 @@ with hardened runtime and secure timestamp.
 Installed after clean app shutdown. Saved Mac helper preferences compare equal;
 existing app-support data was retained without resetting pairing or connection
 choices. Fresh status confirms Stadium reconnects by USB and QC correctly remains
-offline while attached directly to iPad. Actual iPad-to-this-Mac QC route checks
-are still pending cable movement; do not claim them from local tests or signing.
+offline while attached directly to iPad. Actual full iPad57 over Bluetooth to this Mac and QC USB passed70 core and16
+librarian checks. Automatic mode selected the Mac without manual pairing/choice.
+The actual exported native spare matches the native-captured complete fingerprint.
+After normal Stop/Start, UI again reports QC USB and QCPad connected. Existing
+owner presets/settings remain protected; final original restoration awaits the
+remaining Pi route and return to native iPad USB.
 This is a helper update, not a Mac QCPad app rollout or a notarized public installer.
