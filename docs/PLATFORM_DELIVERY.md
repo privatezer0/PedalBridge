@@ -1,4 +1,23 @@
-# Public platform delivery — November27,2026
+# Signed Mac installer — November 30, 2026
+
+[PedalBridge 0.5.3](https://github.com/privatezer0/PedalBridge/releases/tag/v0.5.3)
+provides the Developer ID signed, Apple-notarized and stapled Mac installer.
+It is an Apple silicon/macOS 14+ testing prerelease, with a remembered first-run
+guide. [Installation and qualification details](MAC_INSTALLER.md).
+
+`PedalBridge-Mac-0.5.3-build27-arm64.pkg` — 21,756,906 bytes; SHA256:
+`0ec4514053eb12950a514330381ca0a3e54bfb94bbaa9f1fb784c2adffb26ea1`.
+Both owner delivery copies and the uploaded release asset were fully read back.
+The working installed helper, presets, studio audio and network settings were
+preserved. Fresh physical Mac permission/tablet acceptance remains outstanding.
+
+The new Pi image is a private qualification candidate and is deliberately absent
+from this release. VM tests do not qualify Pi radio/USB behavior. Android remains
+beta; no Android testing or installs were done during this packaging work.
+
+---
+
+# Earlier public platform delivery — November27,2026
 
 Source repository is public; full-history secret scanning found no credentials.
 StadiumPad’s single generic API-key match was ordinary schema documentation,

@@ -1,3 +1,12 @@
+## 0.5.3 — signed Mac installer and guided setup
+
+The [Mac installer](https://github.com/privatezer0/PedalBridge/releases/tag/v0.5.3)
+is Developer ID signed, Apple-notarized and stapled, for Apple silicon Macs running
+macOS 14 or later. Its short setup guide appears once and can be reopened.
+See [Quick start](docs/QUICK_START.md) and [installer checks](docs/MAC_INSTALLER.md).
+The new guided Pi image is still a private qualification candidate pending real
+Pi 5 startup, radio and USB checks. Android remains beta.
+
 ##0.5.1 — Official editor priority on Mac
 
 Mac PedalBridge releases the matching pedal while the official Helix Stadium or
