@@ -771,3 +771,32 @@ embedded/sidecar notes, unchanged native payload and empty-slot import guards.
 The update uses the existing tracked export implementation, not a new file
 format or asset/audio transfer. Final live iPad/Pi export verification is pending
 the owner's requested cable move; do not claim it from synthetic tests.
+
+## QCPad preset sound check — November29,2026
+
+The exported text now uses plain language: Sounds needed, what the preset saves,
+and steps for adding matching Captures and IR WAV files to another pedal. The
+internal export field names remain compatible. Import preview reads all scene
+Capture IDs and both IR slots from the native payload and freshly inventories the
+destination library. Missing and unchecked sounds are distinct; matching names
+alone never prove a match. Missing/unchecked imports require explicit Boolean
+consent tied to the preview and a matching fresh check immediately before CREATE.
+A changed list rejects stale consent without writing. Empty-slot/name and original
+preset preservation guards remain; no automatic import/write replay is added.
+
+17 focused preset tests pass locally and on the actual Pi, covering all-scene IDs,
+both IR slots, partial/unavailable listings, wrong-ID same-name, cancellation,
+explicit continue, all-present import and stale consent. The module was backed
+up, atomically replaced and read back on the existing Pi; only the helper service
+was restarted, with the iPad editor stopped. Installed module SHA256:
+`55874b50e0fff780c61b755fc4ea9c396499dd92591df62c6e2d4d02cdc9e12a`.
+Pi still advertises0.5.1 with this targeted backport, not a complete0.5.2 install.
+No OS/network/settings/audio/library files were changed.
+
+Actual full iPad56 via Pi Bluetooth→QC USB read-only warning/cancel test passed
+using deliberately absent synthetic Capture/IR IDs. Native preset and location/
+scene/dirty state stayed unchanged, with zero editor writes. No test sound was
+imported. The populated success/explicit-continue branches are fixtures, not a
+new hardware audio-transfer claim. Mac helper app remains0.5.2(23) with its prior
+bundled engine; no Mac helper rebuild/distribution was started. Mac QCPad sound-
+check build/testing is deferred at the owner's request.

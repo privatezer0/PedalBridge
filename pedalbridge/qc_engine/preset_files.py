@@ -83,9 +83,9 @@ def validate(p,allowed):
   if not 0<=s.row<4 or not 0<=s.column<8 or not 0<=s.stomp_index<8:raise FeatureRejected('Preset footswitch assignment is invalid.')
  return dict(blocks=len(models),models=sorted(set(models)),references=len(set(references)),scenes=max(1,len(p.scene_labels)))
 
-def dependency_note(engine,preset):
- """Read-only asset inventory; enumerate all scene references, never audio."""
- captures=[];irs=[];warnings=[]
+def preset_sounds(preset):
+ """Collect all scene sound IDs from the native payload, not editable file notes."""
+ captures=[];irs=[]
  def values(model,index):
   param=next((p for i,p in enumerate(model.params) if (p.index if p.HasField('index') else i)==index),None)
   return [v.string_value if v.WhichOneof('value')=='string_value' else '' for v in param.param_values] if param else []
@@ -99,27 +99,61 @@ def dependency_note(engine,preset):
      keys=values(model,index);names=values(model,nameindex)
      for n,key in enumerate(keys):
       if key and key not in ('0','none'):irs.append(dict(key=key,name=names[min(n,len(names)-1)] if names else '',location=location,slot=slot))
+ return captures,irs
+
+def sound_check(engine,preset):
+ """Fresh read-only destination inventory. Names never prove a sound matches."""
+ captures,irs=preset_sounds(preset);items=[];capture_entries=[];ir_entries=[]
+ capture_complete=True;ir_complete=True
+ if captures:
+  try:
+   from pedalbridge.qc_engine.capture_library import records
+   capture_entries=list(records(engine,True).files)
+   capture_complete=not getattr(engine,'capture_download_error',False)
+  except Exception:capture_complete=False
+ if irs:
+  try:ir_entries=list(engine.q.list_irs(timeout=6))
+  except Exception:ir_complete=False
+ for kind,refs,entries,complete in [('Capture',captures,capture_entries,capture_complete),('IR',irs,ir_entries,ir_complete)]:
+  seen=set()
+  for ref in refs:
+   raw=ref['key'];key=raw;name=ref.get('name','')
+   # Native Capture strings concatenate the 64-character content hash and name.
+   if kind=='Capture' and re.fullmatch(r'[0-9a-fA-F]{64}.*',raw):key=raw[:64];name=raw[64:]
+   identity=(key,ref['location'],ref.get('slot'))
+   if identity in seen:continue
+   seen.add(identity)
+   found=next((e for e in entries if e.key==key and (kind!='Capture' or getattr(e,'version','')==ref['version'])),None)
+   status='found' if found else ('missing' if complete else 'unchecked')
+   items.append(dict(kind=kind,key=key,name=name or (getattr(found,'name','') if found else '') or 'Name unavailable',location=ref['location'],slot=ref.get('slot'),status=status))
+ problems=sorted((i for i in items if i['status']!='found'),key=lambda i:(i['kind'],i['key'],i['location'],i['slot'] or 0))
+ signature=hashlib.sha256(json.dumps(problems,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+ return dict(sounds=items,missingSounds=sum(i['status']=='missing' for i in items),uncheckedSounds=sum(i['status']=='unchecked' for i in items),soundCheck=signature)
+
+def dependency_note(engine,preset):
+ """Read-only asset inventory; enumerate all scene references, never audio."""
+ captures,irs=preset_sounds(preset);warnings=[]
  capture_names={};ir_names={}
  if captures:
   try:
    from pedalbridge.qc_engine.capture_library import records
    capture_names={e.key:e.name for e in records(engine).files if e.key and e.name}
-  except Exception:warnings.append('Capture library names could not be read. Reference IDs are listed; verify these on the source pedal.')
+  except Exception:warnings.append('QCPad could not read some Capture names. Use the sound IDs below to check them on the source pedal.')
  if irs and any(not item['name'] for item in irs):
   try:ir_names={e.key:e.name for e in engine.q.list_irs(timeout=6) if e.key and e.name}
-  except Exception:warnings.append('Some IR names could not be read. Reference IDs are listed; verify these on the source pedal.')
- lines=['QCPad preset dependencies',f'Preset: {preset.name or engine.snapshot.get("name", "Preset")}',f'CorOS: {engine.firmware}','','The .qcpreset contains references, not Capture or IR audio. Install the same assets on the destination pedal before using it.','']
- for title,items,names in [('Neural Captures',captures,capture_names),('Impulse responses (IRs)',irs,ir_names)]:
+  except Exception:warnings.append('QCPad could not read some IR names. Use the sound IDs below to check them on the source pedal.')
+ lines=['Sounds needed for this QCPad preset',f'Preset: {preset.name or engine.snapshot.get("name", "Preset")}',f'Quad Cortex software: {engine.firmware}','','WHAT THIS EXPORT SAVES','The .qcpreset file saves your blocks, scenes, footswitch/expression assignments and control settings. Capture and IR sound files are not included. Keep this sound list with the preset file.','','USING THIS PRESET ON ANOTHER QUAD CORTEX','1. Add the sounds listed below to the other pedal first. Built-in sounds may already be there. Use the same Quad Cortex software version as the source pedal.','2. Captures: download the same Captures from Cortex Cloud onto the other pedal. For your own Captures, upload them from the source pedal\'s Directory first. For someone else\'s Captures, use their shared items or download links.','3. IRs: get the original WAV files. Connect QCPad to the other pedal, open IR library and import each WAV. Or connect the other pedal by USB to Cortex Control on a computer and drag the WAV files into its IRs Library.','4. In QCPad, choose Import preset file, select the .qcpreset and an empty slot on the other pedal.','5. If a block cannot find its sound, select that block, choose the matching Capture or IR from the other pedal and save the preset.','','SOUNDS TO CHECK']
+ for title,items,names in [('Captures used',captures,capture_names),('IRs used',irs,ir_names)]:
   lines.append(title+':')
-  if not items:lines.append('  No references found in supported Capture/IR Loader blocks.')
+  if not items:lines.append('  None found in this preset.')
   seen=set()
   for item in items:
    identity=(item['key'],item['location'],item.get('slot'))
    if identity in seen:continue
-   seen.add(identity);name=item.get('name') or names.get(item['key']) or 'Name unavailable'
-   lines.extend([f'  {name}',f'    Reference ID: {item["key"]}',f'    {item["location"]}'+(f", IR slot {item['slot']}" if 'slot' in item else f", Capture V{item['version']}")])
+   seen.add(identity);name=item.get('name') or names.get(item['key']) or 'Name could not be read'
+   lines.extend([f'  {name}',f'    Sound ID: {item["key"]}',f'    {item["location"]}'+(f", IR slot {item['slot']}" if 'slot' in item else f", Capture V{item['version']}")])
   lines.append('')
- lines+=warnings+['','Only references in supported Capture and IR Loader blocks are inventoried. This note is informational; it does not grant asset licenses or bundle audio.','Original IR WAVs retained from QCPad imports can be exported separately from the IR library. Existing pedal-only IR audio and Capture files cannot currently be downloaded by QCPad.']
+ lines+=warnings+['','QCPad can export IR audio only when it kept the original WAV you imported. It cannot copy Capture audio or other IR audio out of the pedal. If you do not have a needed sound, ask the person who supplied the preset for the sound or a download link.','This list checks Capture and IR Loader blocks. It does not contain the sounds themselves.','Official instructions: https://neuraldsp.com/manual/quad-cortex']
  return '\n'.join(lines)+'\n'
 
 def export(engine):
@@ -130,7 +164,7 @@ def export(engine):
  document=dict(instrument=instrument,format=FORMAT,version=SCHEMA,firmware=engine.firmware,name=engine.snapshot.get('name') or p.name or 'Preset',payload=base64.b64encode(raw).decode(),sha256=hashlib.sha256(raw).hexdigest(),assets='references-only')
  note=dependency_note(engine,p);document['dependencyNote']=note
  content=json.dumps(document,ensure_ascii=False,indent=2)+'\n';name=re.sub(r'[\\/:\x00-\x1f]','_',document['name']).strip()[:60] or 'Preset'
- return dict(filename=name+'.qcpreset',text=content,bytes=len(content.encode()),dependencyFilename=name+' - Dependencies.txt',dependencyText=note)
+ return dict(filename=name+'.qcpreset',text=content,bytes=len(content.encode()),dependencyFilename=name+' - Sounds needed.txt',dependencyText=note)
 
 def decode(content,firmware,allowed):
  if not isinstance(content,str) or len(content.encode())>MAX_DOCUMENT:raise FeatureRejected('Preset file exceeds the size limit.')
@@ -179,7 +213,7 @@ def command(engine,b):
   if len(raw)!=s['bytes'] or hashlib.sha256(raw).hexdigest()!=s['sha256']:raise FeatureRejected('Preset file transfer checksum does not match.')
   try:content=raw.decode('utf-8')
   except UnicodeError:raise FeatureRejected('Preset file must contain UTF-8 text.')
-  p,summary=decode(content,engine.firmware,{m['id'] for m in engine.catalog});s['preset']=p;s['summary']=summary
+  p,summary=decode(content,engine.firmware,{m['id'] for m in engine.catalog});summary.update(sound_check(engine,p));s['preset']=p;s['summary']=summary
   return {**summary,'token':s['token']}
  if action!='presetFileImport':raise FeatureRejected('Unsupported preset file operation.')
  if s['preset'] is None:raise FeatureRejected('Preview the file before importing.')
@@ -189,6 +223,10 @@ def command(engine,b):
  if any(e.index==position and e.name for e in before):raise FeatureRejected('Import requires an empty slot. Existing presets are protected.')
  if any(e.name.casefold()==name.casefold() for e in before if e.name):raise FeatureRejected('That preset name already exists in this setlist. Choose a different name.')
  if engine.snapshot.get('dirty') and b.get('discard') is not True:raise FeatureRejected('Save current edits or confirm discarding them before importing and opening this preset.')
+ check=sound_check(engine,s['preset'])
+ if check['missingSounds'] or check['uncheckedSounds']:
+  if b.get('allowMissingSounds') is not True or b.get('soundCheck')!=check['soundCheck'] or s['summary'].get('soundCheck')!=check['soundCheck']:
+   raise FeatureRejected('Some Captures or IRs are missing or could not be checked. Review the sound list again, then cancel or choose Import anyway. Nothing was imported.')
  p=bp.BinaryPreset();p.CopyFrom(s['preset']);p.name=name
  expected=fingerprint(types.SimpleNamespace(preset=p,model_signature=engine.model_signature));old=record(before)
  message=pa.FileMessage(action=pa.MessageAction.CREATE,type=0);message.folder.key=key;message.folder.is_factory=False;message.folder.files.add(index=position,name=name,instrument=s['summary']['instrument']);message.preset_payload.CopyFrom(p)

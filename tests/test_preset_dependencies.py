@@ -15,12 +15,14 @@ class DependenciesTests(unittest.TestCase):
   names=loader.params.add(index=23);names.param_values.add(string_value='');names.param_values.add(string_value='IR Beta')
   with patch('pedalbridge.qc_engine.capture_library.records',return_value=types.SimpleNamespace(files=[types.SimpleNamespace(key='capture-A',name='Capture Alpha')])):
    note=files.dependency_note(b,b.preset)
-  for text in ['Capture Alpha','capture-A','Row 1, block 3','IR Alpha','ir-A','IR Beta','ir-B','IR slot 2','not Capture or IR audio']:self.assertIn(text,note)
+  for text in ['Capture Alpha','capture-A','Row 1, block 3','IR Alpha','ir-A','IR Beta','ir-B','IR slot 2','sound files are not included']:self.assertIn(text,note)
   self.assertEqual(b.sent,[])
+  for phrase in ['Cortex Cloud','IR library','Import preset file','empty slot','matching Capture or IR','cannot copy Capture audio'] :self.assertIn(phrase,note)
+  self.assertNotIn('dependenc',note.lower());self.assertNotIn('Reference ID',note)
  def test_unreadable_names_fall_back_to_exact_ids_and_warning(self):
   b,_=test_preset_files.PresetFilesTests().engine();m=b.preset.chains[0].models.add(hash=14001,column=3);m.params.add(index=5).param_values.add(string_value='missing-ref')
   with patch('pedalbridge.qc_engine.capture_library.records',side_effect=TimeoutError):note=files.dependency_note(b,b.preset)
-  self.assertIn('missing-ref',note);self.assertIn('Name unavailable',note);self.assertIn('could not be read',note);self.assertEqual(b.sent,[])
+  self.assertIn('missing-ref',note);self.assertIn('Name could not be read',note);self.assertIn('could not be read',note);self.assertEqual(b.sent,[])
  def test_empty_inventory_and_export_sidecar_keep_native_payload(self):
-  b,_=test_preset_files.PresetFilesTests().engine();raw=b.preset.SerializeToString();result=files.export(b);self.assertEqual(__import__('json').loads(result['text'])['dependencyNote'],result['dependencyText']);self.assertTrue(result['dependencyFilename'].endswith('.txt'));self.assertIn('No references found',result['dependencyText']);self.assertEqual(b.preset.SerializeToString(),raw)
+  b,_=test_preset_files.PresetFilesTests().engine();raw=b.preset.SerializeToString();result=files.export(b);self.assertEqual(__import__('json').loads(result['text'])['dependencyNote'],result['dependencyText']);self.assertTrue(result['dependencyFilename'].endswith(' - Sounds needed.txt'));self.assertIn('None found',result['dependencyText']);self.assertEqual(b.preset.SerializeToString(),raw)
 if __name__=='__main__':unittest.main()
