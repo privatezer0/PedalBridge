@@ -853,3 +853,9 @@ After normal Stop/Start, UI again reports QC USB and QCPad connected. Existing
 owner presets/settings remain protected; final original restoration awaits the
 remaining Pi route and return to native iPad USB.
 This is a helper update, not a Mac QCPad app rollout or a notarized public installer.
+
+The validated owner Mac app zip was copied to both Latest Version folders with
+complete SHA-256 readbacks. The extracted archive's148 regular files and symlinks
+match the signed app; old affected zip is retained privately outside the share.
+Inventories identify build24 and explicitly say not notarized. This is not a
+notarized public-distribution installer. Unrelated installers/Pi images untouched.
