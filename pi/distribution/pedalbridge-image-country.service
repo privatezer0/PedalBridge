@@ -1,0 +1,15 @@
+[Unit]
+Description=Prepare Imager Wi-Fi country without a network-generator wait
+DefaultDependencies=no
+After=local-fs.target
+Before=cloud-init-local.service
+ConditionPathExists=/etc/pedalbridge-distribution-image
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/pedalbridge/source/pi/distribution/prepare_country.py
+TimeoutStartSec=15
+RemainAfterExit=yes
+
+[Install]
+RequiredBy=cloud-init-local.service

@@ -67,6 +67,7 @@ class ImagerSetupTests(unittest.TestCase):
  def test_imager_country_and_login_need_no_extra_setup_file(self):
   with tempfile.TemporaryDirectory() as d:
    r=self.tree(d);p=r/'boot/firmware/cmdline.txt';p.parent.mkdir(parents=True);p.write_text('root=PARTUUID=test cfg80211.ieee80211_regdom=CA quiet\n')
+   live=r/'proc/cmdline';live.parent.mkdir();live.write_text('root=test cfg80211.ieee80211_regdom=US\n')
    self.assertEqual(setup.imager_setup(r),{'schema':1,'admin':'player','country':'CA'})
    self.assertFalse((r/'etc/NetworkManager').exists())
  def test_wifi_country_is_read_without_copying_home_credentials(self):

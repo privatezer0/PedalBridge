@@ -33,6 +33,7 @@ visudo -cf /etc/sudoers.d/pedalbridge-tablet-settings
 for unit in pedalbridge-network-boot.service pedalbridge-network-watch.service pedalbridge-network-watch.timer; do install -m 644 "$SOURCE/pi/$unit" "/etc/systemd/system/$unit"; done
 install -m 644 "$SOURCE/pi/pedalbridge-live.service" /etc/systemd/system/pedalbridge.service
 install -m 644 "$SOURCE/pi/distribution/pedalbridge-image-firstboot.service" /etc/systemd/system/
+install -m 644 "$SOURCE/pi/distribution/pedalbridge-image-country.service" /etc/systemd/system/
 printf '[Unit]\nRequires=pedalbridge-image-firstboot.service\nAfter=pedalbridge-image-firstboot.service\n' > /etc/systemd/system/pedalbridge.service.d/10-clean-image.conf
 install -d /usr/share/cockpit/pedalbridge
 cp "$SOURCE/pi/cockpit/"* /usr/share/cockpit/pedalbridge/
@@ -48,7 +49,7 @@ for unit in pedalbridge-network-boot.service pedalbridge-network-watch.service; 
  printf '[Unit]\nRequires=pedalbridge-image-firstboot.service\nAfter=pedalbridge-image-firstboot.service\n' > "/etc/systemd/system/$unit.d/10-clean-image.conf"
 done
 systemctl disable cockpit.socket
-systemctl enable NetworkManager avahi-daemon bluetooth pedalbridge-image-firstboot.service pedalbridge.service pedalbridge-network-boot.service pedalbridge-network-watch.timer
+systemctl enable NetworkManager avahi-daemon bluetooth pedalbridge-image-country.service pedalbridge-image-firstboot.service pedalbridge.service pedalbridge-network-boot.service pedalbridge-network-watch.timer
 rm -f /etc/ssh/ssh_host_* /var/lib/systemd/random-seed
 # Stock SSH key generation uses ConditionFirstBoot=yes. An empty machine-id
 # deliberately means NOT first boot; retain the official first-boot semantics.
@@ -56,6 +57,6 @@ printf 'uninitialized\n' > /etc/machine-id
 # systemd presets units during first boot. Preserve the appliance's explicit
 # policy without changing any stock SSH, login or home-network choices.
 install -d /etc/systemd/system-preset
-printf 'enable pedalbridge-image-firstboot.service\nenable pedalbridge.service\nenable pedalbridge-network-boot.service\nenable pedalbridge-network-watch.timer\ndisable cockpit.socket\n' > /etc/systemd/system-preset/00-pedalbridge.preset
+printf 'enable pedalbridge-image-country.service\nenable pedalbridge-image-firstboot.service\nenable pedalbridge.service\nenable pedalbridge-network-boot.service\nenable pedalbridge-network-watch.timer\ndisable cockpit.socket\n' > /etc/systemd/system-preset/00-pedalbridge.preset
 apt-get clean
 rm -rf /var/lib/apt/lists/*

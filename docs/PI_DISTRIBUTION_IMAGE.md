@@ -19,7 +19,11 @@ Real Pi5 radio, USB and reboot acceptance remains required before publishing the
 image. VM results do not qualify hardware. The working owner Pi/card is untouched.
 The older candidate receipts below are historical and must not be distributed.
 
-## Current candidate receipt — November 30, 2026
+## Superseded candidate receipt — November 30, 2026
+
+Do not distribute this intermediate image. A first-start test with an unavailable
+Imager Wi-Fi network exposed a stock Netplan/raspi-config generator wait. The
+corrected image must receive new checksums and repeat the acceptance checks.
 
 Built from the verified official Raspberry Pi OS Lite 64-bit image dated
 2026-10-06. The clean product is 8 GiB, compressed to 862,028,868 bytes.
@@ -35,6 +39,21 @@ The final source uses NetworkManager's supported `UUID` listing field when
 retaining a home profile; intermediate images using `connection.uuid` are retired.
 The 269 helper tests pass. Physical Pi 5 acceptance remains outstanding; these
 hashes identify a private qualification candidate, not an available public download.
+
+## Country preparation correction
+
+An image-only oneshot prepares the selected Wi-Fi country before cloud-init's
+local stage. It persists the normal `cfg80211.ieee80211_regdom` boot setting and
+module setting, applies it to the current radio, and removes only the duplicate
+country line from Imager's network seed. All other seed bytes are preserved,
+including the chosen network and password. It does not change OS/vendor binaries,
+disable cloud-init, change login/SSH choices or run on an existing owner Pi.
+
+This avoids the observed Netplan generator invoking raspi-config while PID 1
+waits for that generator. The disposable ARM64 VM then completed fresh setup,
+SSH and helper startup, retained an unavailable home network, and passed a normal
+reboot with unchanged host keys, hotspot and helper identity. The dashboard stayed
+off. These are VM results; physical radio/USB acceptance remains required.
 
 ---
 

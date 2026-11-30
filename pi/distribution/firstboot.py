@@ -88,7 +88,7 @@ def imager_setup(root):
             users.append(row[0])
     if len(users)!=1:raise ValueError('Choose your own login in Raspberry Pi Imager')
     country=None
-    for path in ('proc/cmdline','boot/firmware/cmdline.txt'):
+    for path in ('boot/firmware/cmdline.txt','proc/cmdline'):
         p=root/path
         if p.exists():
             match=re.search(r'(?:^|\s)cfg80211\.ieee80211_regdom=([A-Z]{2})(?:\s|$)',p.read_text())
