@@ -45,6 +45,14 @@ class WindowsHostTests(unittest.TestCase):
   from pedalbridge.quad_cortex import QuadCortex
   from pedalbridge.server import Bridge,Target
   with tempfile.TemporaryDirectory() as directory:self.assertEqual(len(Identity(directory).pin),64)
+ @unittest.skipUnless(sys.platform=='win32','Native Windows APIs')
+ def test_native_windows_read_only_inventory(self):
+  from pedalbridge import windows_midi,windows_editors
+  value=devices.inventory()
+  self.assertIsInstance(value.get('adapters'),list)
+  self.assertIsInstance(windows_midi.outputs(),list)
+  self.assertIsInstance(windows_editors.running('qc'),bool)
+  self.assertIsInstance(windows_editors.running('stadium'),bool)
 
 class WindowsLoopback(unittest.IsolatedAsyncioTestCase):
  async def test_real_tls_auto_connect_status_and_wrong_token(self):
