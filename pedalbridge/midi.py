@@ -7,9 +7,15 @@ class USBMIDI:
     def __init__(self,helper=None):self.helper=helper;self.process=None;self.lock=asyncio.Lock()
     async def inspect(self):
         if platform.system()=='Darwin':return await self._mac({'action':'inspect'})
+        if platform.system()=='Windows':
+            from .windows_midi import inspect_stadium
+            return await asyncio.to_thread(inspect_stadium)
         return await asyncio.to_thread(self._linux_inspect)
     async def send(self,device,packets):
         if platform.system()=='Darwin':return await self._mac({'action':'send','device':device,'packets':packets})
+        if platform.system()=='Windows':
+            from .windows_midi import send_stadium
+            return await asyncio.to_thread(send_stadium,device,packets)
         return await asyncio.to_thread(self._linux_send,device,packets)
     async def _mac(self,payload):
         if not self.helper:return {'online':False}

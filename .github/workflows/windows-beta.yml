@@ -1,0 +1,35 @@
+name: Windows beta installer
+on:
+  workflow_dispatch:
+  push:
+    paths: ['windows/**', 'pedalbridge/windows*', 'pedalbridge/process_lock.py', 'scripts/build_windows.py', '.github/workflows/windows-beta.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: x64
+      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python -m unittest discover -s tests -p test_windows.py -v
+      - run: python scripts/build_windows.py
+      - shell: pwsh
+        run: |
+          $exe = Get-Item build/WindowsBeta/*-Setup.exe
+          $p = Start-Process $exe.FullName '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installer failed' }
+          $app = "$env:LOCALAPPDATA\Programs\PedalBridge\PedalBridge.exe"
+          $p = Start-Process $app '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installed runtime failed' }
+          Get-FileHash $exe.FullName -Algorithm SHA256 | Format-List | Out-File build/WindowsBeta/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PedalBridge-Windows-beta-x64
+          path: |
+            build/WindowsBeta/*-Setup.exe
+            build/WindowsBeta/SHA256SUMS.txt

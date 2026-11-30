@@ -4,6 +4,9 @@ from zeroconf import Zeroconf, ServiceBrowser, IPVersion
 
 
 def usb_interfaces():
+    if platform.system()=='Windows':
+        from .windows_devices import usb_interfaces as windows_interfaces
+        return windows_interfaces()
     if platform.system()=='Darwin':
         tree=plistlib.loads(subprocess.check_output(['ioreg','-a','-r','-c','IOUSBHostDevice','-l'],timeout=3));found=set()
         def visit(node,stadium=False):
@@ -23,6 +26,9 @@ def usb_interfaces():
 
 
 def route_interface(host):
+    if platform.system()=='Windows':
+        from .windows_devices import route_interface as windows_route
+        return windows_route(host)
     try:
         ipaddress.ip_address(host.split('%')[0])
         if platform.system()=='Darwin':
@@ -83,6 +89,9 @@ def usb_peers():
     """Only existing neighbor/DHCP entries on a physically identified Stadium USB interface.
     No subnet scan, configuration change or probing of unrelated LAN devices.
     """
+    if platform.system()=='Windows':
+        from .windows_devices import usb_peers as windows_peers
+        return windows_peers()
     found=[]
     for interface in usb_interfaces():
         if platform.system()=='Darwin':
@@ -122,6 +131,9 @@ async def verified_usb_peers(port=2001):
 def usb_identity(interface):
     """Bind the network route to its physical USB serial, not the MIDI port name."""
     import hashlib
+    if platform.system()=='Windows':
+        from .windows_devices import usb_identity as windows_identity
+        return windows_identity(interface)
     if platform.system()=='Darwin':
         tree=plistlib.loads(subprocess.check_output(['ioreg','-a','-r','-c','IOUSBHostDevice','-l'],timeout=3));matches=set()
         def contains(node):return node.get('BSD Name')==interface or any(contains(c) for c in node.get('IORegistryEntryChildren',[]))
@@ -143,7 +155,10 @@ def usb_identity(interface):
 def advertised_addresses():
     """Read active interface addresses; Debian hostnames often resolve to loopback."""
     values=[]
-    if platform.system()=='Linux':
+    if platform.system()=='Windows':
+        from .windows_devices import addresses
+        values=addresses()
+    elif platform.system()=='Linux':
         try:
             rows=json.loads(subprocess.check_output(['ip','-j','address','show','up'],timeout=3))
             values=[a['local'] for row in rows for a in row.get('addr_info',[]) if a.get('family') in ('inet','inet6')]

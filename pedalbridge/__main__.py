@@ -1,6 +1,7 @@
-import argparse, asyncio, json, os, platform, signal, socket, fcntl, secrets, sys, time
+import argparse, asyncio, json, os, platform, signal, socket, secrets, sys, time
 from pathlib import Path
 from .security import Identity,private_write
+from .process_lock import lock_process
 from .midi import USBMIDI
 from .server import Bridge,Target
 from .discovery import discover, advertised_addresses
@@ -8,6 +9,7 @@ from .discovery import discover, advertised_addresses
 
 def state_directory():
     if platform.system()=='Darwin':return Path.home()/'Library/Application Support/PedalBridge'
+    if platform.system()=='Windows':return Path(os.environ.get('LOCALAPPDATA',Path.home()/'AppData/Local'))/'PedalBridge/State'
     return Path(os.environ.get('XDG_STATE_HOME',Path.home()/'.local/state'))/'pedalbridge'
 
 
@@ -18,9 +20,7 @@ async def persist_status(path,value):
 
 async def run(args):
     args.state.mkdir(parents=True,exist_ok=True,mode=0o700)
-    lock_file=open(args.state/'server.lock','a+b');os.chmod(args.state/'server.lock',0o600)
-    try:fcntl.flock(lock_file,fcntl.LOCK_EX|fcntl.LOCK_NB)
-    except BlockingIOError:raise RuntimeError("PedalBridge is already running for this configuration") from None
+    lock_file=lock_process(args.state/'server.lock')
     identity=Identity(args.state)
     target=Target(args.stadium_host,args.stadium_port,args.route,USBMIDI(args.midi_helper))
     from .quad_cortex import QuadCortex
@@ -30,7 +30,9 @@ async def run(args):
     link=identity.link(hostname,port)
     # Status is private local IPC for the Mac app, never a public HTTP endpoint.
     stop=asyncio.Event();loop=asyncio.get_running_loop()
-    for signum in (signal.SIGTERM,signal.SIGINT):loop.add_signal_handler(signum,stop.set)
+    for signum in (signal.SIGTERM,signal.SIGINT):
+        try:loop.add_signal_handler(signum,stop.set)
+        except NotImplementedError:signal.signal(signum,lambda *_:loop.call_soon_threadsafe(stop.set))
     bluetooth=None;bluetooth_error=None
     if args.bluetooth:
         try:
@@ -61,6 +63,7 @@ async def run(args):
         z=None
     try:
         while not stop.is_set():
+            if platform.system()=='Windows' and (args.state/'stop-request').exists():break
             if bluetooth and not bluetooth.available:await bluetooth.stop();bluetooth=None
             if args.bluetooth and bluetooth is None and time.monotonic()-bluetooth_checked>=5:
                 bluetooth_checked=time.monotonic()
@@ -87,6 +90,7 @@ async def run(args):
         await bridge.stop()
         if z:await asyncio.to_thread(z.close)
         await persist_status(Path(args.state)/'status.json',{'listening':False,'message':'PedalBridge stopped'})
+    lock_file.close()
     return restart_requested
 
 
@@ -98,14 +102,19 @@ def main():
     if args.discover:print(json.dumps(discover()));return
     if args.reset_pairing:
         args.state.mkdir(parents=True,exist_ok=True,mode=0o700)
-        with open(args.state/'server.lock','a+b') as lock:
-            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        with lock_process(args.state/'server.lock') as lock:
             private_write(args.state/'pairing.json',json.dumps({'token':secrets.token_urlsafe(32)}).encode())
         return
     if not 1<=args.port<=65535 or not 1<=args.stadium_port<=65534:parser.error('Invalid port')
-    if asyncio.run(run(args)):
+    restart=asyncio.run(run(args))
+    if platform.system()=='Windows':
+        while restart:restart=asyncio.run(run(args))
+        return
+    if restart:
         command=[sys.executable,*sys.argv[1:]] if getattr(sys,'frozen',False) else [sys.executable,'-m','pedalbridge',*sys.argv[1:]]
-        if getattr(sys,'frozen',False):os.environ['PYINSTALLER_RESET_ENVIRONMENT']='1'
+        if getattr(sys,'frozen',False):
+            os.environ['PYINSTALLER_RESET_ENVIRONMENT']='1'
+            if platform.system()=='Windows':command.insert(1,'--server')
         os.execv(sys.executable,command)
 
 

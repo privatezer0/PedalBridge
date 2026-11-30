@@ -1,3 +1,9 @@
+## Windows beta build
+
+A separate Windows x64 installer is being prepared for physical testing. It uses
+local network tablet connections; Bluetooth is not included. Mac/Pi releases and
+iOS/Android builds remain unchanged. [Windows setup and test checklist](docs/WINDOWS_SETUP.md).
+
 ## 0.5.3 — signed Mac installer and guided setup
 
 For Raspberry Pi, use official Raspberry Pi OS Lite (64-bit), copy the guided

@@ -216,7 +216,7 @@ class Bridge:
                 action=request.get('action','status')
                 if action not in ('status','scan','connect','restart','dashboard'):raise ValueError('Unsupported appliance setting')
                 is_pi=platform.system()=='Linux'
-                result={'ok':True,'kind':'pi' if is_pi else 'mac','name':socket.gethostname().split('.')[0],'stadium':self.target.status(),'quadCortex':self.quad.status() if self.quad else {'connected':False,'upstream':'USB'}}
+                result={'ok':True,'kind':'pi' if is_pi else ('windows' if platform.system()=='Windows' else 'mac'),'name':socket.gethostname().split('.')[0],'stadium':self.target.status(),'quadCortex':self.quad.status() if self.quad else {'connected':False,'upstream':'USB'}}
                 if action=='restart':
                     if not hasattr(self,'restart'):raise ValueError('Restart is unavailable on this helper')
                     await self.reply(writer,dict(result,restarting=True))
@@ -228,7 +228,7 @@ class Bridge:
                     encoded=json.dumps(payload).encode()
                     if len(encoded)>4096:raise ValueError('Appliance request too large')
                     result['network']=await self.appliance_operation(encoded)
-                elif action!='status':raise ValueError('Manage Mac networking in macOS Settings')
+                elif action!='status':raise ValueError('Manage networking in Windows Settings' if platform.system()=='Windows' else 'Manage Mac networking in macOS Settings')
                 await self.reply(writer,result);return
             if channel=='dashboard':
                 if not self.dashboard:raise ValueError('This helper has no troubleshooting dashboard')

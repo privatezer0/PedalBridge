@@ -10,6 +10,9 @@ def matches_editor(kind,executables):
 _cache=(0.0,'')
 def running_editor(kind):
     global _cache
+    if sys.platform=='win32':
+        from .windows_editors import running
+        return running(kind)
     if sys.platform!='darwin':return False
     now=time.perf_counter()
     if now-_cache[0]>.5:

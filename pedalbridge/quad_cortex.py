@@ -170,6 +170,9 @@ class QuadCortex:
         if platform.system()=='Linux':
             from .linux_qc_midi import send
             send(found[0],action,channel,value);return
+        if platform.system()=='Windows':
+            from .windows_midi import send_qc
+            send_qc(found[0],action,channel,value);return
         if not self.midi_helper:raise RuntimeError('Quad Cortex performance MIDI helper unavailable')
         result=subprocess.run([str(self.midi_helper),action,str(channel),str(value)],capture_output=True,timeout=5)
         if result.returncode or result.stdout.strip()!=b'sent':raise RuntimeError('Matching Quad Cortex USB MIDI unavailable. Nothing was retried.')
