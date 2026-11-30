@@ -21,7 +21,7 @@ import CoreImage.CIFilterBuiltins
  @Published var bluetoothStatus="Bluetooth starting"
  private var process:Process?
  private var didStartOnLaunch=false
- func startOnLaunch(){guard !didStartOnLaunch else{return};didStartOnLaunch=true;start()}
+ func startOnLaunch(){guard !CommandLine.arguments.contains("--setup-preview"),!didStartOnLaunch else{return};didStartOnLaunch=true;start()}
  let state=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("PedalBridge")
  var server:URL {Bundle.main.resourceURL!.appendingPathComponent("Server/pedalbridge-server")}
  func search(connectIfUnique:Bool=false){guard !searching else{return};searching=true;Task{do{let executable=server;let result=try await Task.detached{let p=Process();p.executableURL=executable;p.arguments=["--discover"];let pipe=Pipe();p.standardOutput=pipe;p.standardError=FileHandle.nullDevice;try p.run();let data=pipe.fileHandleForReading.readDataToEndOfFile();p.waitUntilExit();return data}.value;devices=(try JSONSerialization.jsonObject(with:result)) as? [[String:Any]] ?? [];status=devices.isEmpty ? "No Stadium found. Enable Remote Access or enter its address.":"Choose a Stadium below.";if connectIfUnique && devices.count==1,let host=devices[0]["host"] as? String {address=host;route=(devices[0]["route"] as? String)=="USB" ? "usb":"automatic";start()}}catch{status="Could not search. You can enter Stadium’s hostname or address."};searching=false}}
@@ -39,10 +39,12 @@ final class AppDelegate:NSObject,NSApplicationDelegate {static var shutdown:((@e
 @main struct PedalBridgeApp:App {
  @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
  @StateObject private var model=BridgeModel()
+ @AppStorage("SetupCompleted") private var setupCompleted=false
+ @State private var showingSetup=false
  var body:some Scene {WindowGroup("PedalBridge"){VStack(alignment:.leading,spacing:18){
   HStack {Image(nsImage:NSImage(contentsOf:Bundle.main.url(forResource:"pedalbridge-icon",withExtension:"png")!)!).resizable().frame(width:64,height:64).clipShape(RoundedRectangle(cornerRadius:14));VStack(alignment:.leading){Text("PedalBridge").font(.largeTitle.bold());Text("Your pedals stay plugged in. Your tablet stays free.").foregroundStyle(.secondary)}}
   HStack {TextField("Stadium hostname or address",text:$model.address).textFieldStyle(.roundedBorder).disabled(model.running);Picker("Pedal connection",selection:$model.route){Text("Automatic").tag("automatic");Text("USB").tag("usb");Text("Wi-Fi / LAN").tag("wifi")}.frame(width:220).disabled(model.running)}
-  HStack {Button(model.searching ? "Searching…":"Find Stadium"){model.search()}.disabled(model.searching || model.running);Spacer();if model.running {Button("Stop Bridge"){model.stop()}}else{Button("Start Bridge"){model.start()}.buttonStyle(.borderedProminent)}}
+  HStack {Button(model.searching ? "Searching…":"Find Stadium"){model.search()}.disabled(model.searching || model.running);Button("Setup guide"){showingSetup=true};Spacer();if model.running {Button("Stop Bridge"){model.stop()}}else{Button("Start Bridge"){model.start()}.buttonStyle(.borderedProminent)}}
   if !model.devices.isEmpty && !model.running {ScrollView{VStack(alignment:.leading){ForEach(Array(model.devices.enumerated()),id:\.offset){_,d in Button{model.address=d["host"] as? String ?? "";model.route=(d["route"] as? String)=="USB" ? "usb":"automatic"}label:{HStack{Image(systemName:"hifispeaker");Text(d["name"] as? String ?? "Stadium");Spacer();Text(d["route"] as? String ?? "Network").foregroundStyle(.secondary)}}}}.padding(8)}.frame(maxHeight:90)}
   Divider()
   HStack(alignment:.top,spacing:24){VStack(alignment:.leading,spacing:12){Label(model.status,systemImage:model.connected ? "checkmark.circle.fill":"network.slash").foregroundStyle(model.connected ? .green:.orange);Text("Pedal route: "+model.upstream);Label(model.matrix ? "Matrix available through matching USB MIDI":"Matrix unavailable — connect Stadium to this Mac by USB",systemImage:"slider.vertical.3");Text(model.editor ? "StadiumPad connected":"Waiting for StadiumPad").foregroundStyle(.secondary);Divider();Label(model.qcStatus,systemImage:model.qcConnected ? "checkmark.circle.fill":"cable.connector").foregroundStyle(model.qcConnected ? .green:.orange);Text(model.qcEditor ? "QCPad connected":"Waiting for QCPad").foregroundStyle(.secondary);Text("In StadiumPad, choose PedalBridge and tap this Mac. It connects automatically. Quad Cortex connects to this Mac by USB; close other editors using the pedal.").fixedSize(horizontal:false,vertical:true);Text(model.bluetoothStatus).font(.callout)}.frame(maxWidth:.infinity,alignment:.leading)
@@ -50,7 +52,7 @@ final class AppDelegate:NSObject,NSApplicationDelegate {static var shutdown:((@e
   }
   Spacer(minLength:0)
   Text("Tablet → Bluetooth → PedalBridge → USB or Stadium Wi-Fi. No login, link or pairing code.").font(.caption).foregroundStyle(.secondary)
- }.padding(26).frame(minWidth:740,minHeight:630).preferredColorScheme(.dark).onReceive(Timer.publish(every:1,on:.main,in:.common).autoconnect()){_ in model.refresh()}.onAppear{AppDelegate.shutdown={done in model.shutdown(done)};model.startOnLaunch()}}
+ }.padding(26).frame(minWidth:740,minHeight:630).preferredColorScheme(.dark).onReceive(Timer.publish(every:1,on:.main,in:.common).autoconnect()){_ in model.refresh()}.onAppear{AppDelegate.shutdown={done in model.shutdown(done)};model.startOnLaunch();if !setupCompleted {showingSetup=true}}.sheet(isPresented:$showingSetup){SetupView(model:model){setupCompleted=true;showingSetup=false}}}
  .commands{CommandGroup(replacing:.newItem){}}
  MenuBarExtra("PedalBridge",systemImage:"point.3.connected.trianglepath.dotted"){Text(model.status);Button("Show PedalBridge"){NSApp.activate(ignoringOtherApps:true);NSApp.windows.first?.makeKeyAndOrderFront(nil)};Button("Quit"){NSApp.terminate(nil)}}
  }

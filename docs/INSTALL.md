@@ -5,12 +5,17 @@ SSH host key, tablet token or Codex login. Each installation creates its own sta
 
 ## Mac (Apple silicon, macOS 14 or later)
 
-Unzip the Mac download, drag **PedalBridge.app** into Applications, and open it.
-The current personal build is development-signed, not notarized; macOS may ask
-for Open confirmation and Bluetooth/Local Network permission. Connect the pedal
-by USB. Stadium may also use its own Wi-Fi; Matrix requires USB. Quad Cortex
-requires USB. Select this helper in the tablet app. It starts when opened and
-remembers its own settings. Quit another editor/helper using the same USB pedal.
+Open the signed **PedalBridge-Mac-0.5.3-build25-arm64.pkg** and follow the
+installer. The package is Developer ID signed, Apple notarized and stapled. Open
+PedalBridge in Applications; the first-run guide covers cable connections,
+Bluetooth permission and choosing this Mac from your tablet. The guide appears
+once and can be reopened with **Setup guide**. PedalBridge starts its connection
+when opened; keep it open while controlling a pedal.
+
+Allow Bluetooth/Local Network access when macOS asks. Stadium can use USB or
+its Wi-Fi; Matrix Mixer needs USB. Quad Cortex needs USB. Close other editors
+using the same pedal. Existing presets, helper identity and studio audio settings
+remain outside the installer payload. See [installer checks](MAC_INSTALLER.md).
 
 ## Raspberry Pi 5 / 64-bit Raspberry Pi OS
 

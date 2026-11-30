@@ -1,48 +1,33 @@
-# Guided Mac installer
+# Mac installer — PedalBridge 0.5.3 (25)
 
-`scripts/package_mac_installer.py` packages the existing full Apple-silicon Mac app
-for macOS 14 and later. It does not install or start anything on the build Mac,
-change audio/network settings, or bundle user preferences. Installer screens explain
-USB connections and tablet helper selection. Existing app preferences remain outside
-the Applications payload.
+The Mac package is signed with Developer ID Installer. Its full application uses
+Developer ID Application signing, hardened runtime and secure timestamps. Apple
+accepted notarization; the package's ticket is stapled and Gatekeeper accepts it
+as **Notarized Developer ID**. It targets Apple silicon and macOS 14 or later.
 
-Public distribution requires both a hardened-runtime **Developer ID Application**
-signature on the app and a **Developer ID Installer** signing identity for the
-package. An Apple Development certificate is insufficient. Use an existing Keychain
-notarization profile; credentials are never command-line arguments or source files.
+Open the package and follow the Welcome, License and Installation screens. It
+puts PedalBridge in Applications, then explains how to connect your pedal and
+select the Mac from the tablet. It cannot relocate the application onto a copy
+on a backup/build volume. No installer script starts a root service or changes
+your studio audio, Wi-Fi, presets or existing helper settings.
 
-```sh
-python3 scripts/package_mac_installer.py --app build/PedalBridge.app \
-  --output build/PedalBridge-Mac.pkg \
-  --installer-identity 'Developer ID Installer: YOUR PUBLISHER' \
-  --notary-profile YOUR_EXISTING_KEYCHAIN_PROFILE
-```
+On first launch the app starts its helper and shows a three-screen guide:
+connect your pedal, allow Bluetooth, then choose the Mac from QCPad/StadiumPad.
+The guide can be reopened with **Setup guide**. Ordinary later launches remember
+completion and do not show it again. The app must remain open while in use.
 
-`--unsigned-preview` is an explicitly labeled local review artifact. It cannot be
-combined with a signing identity or notarization profile, and must never be promoted
-to the download site or replace a qualified installer mirror.
+Validated: complete helper tests; actual three-screen guide and reopening in the
+non-connecting preview; signed application; expanded package target and absence
+of relocation; Apple notarization acceptance; stapling validation; Gatekeeper
+installer acceptance. A separate clean physical Mac install/permission/tablet
+connection remains an acceptance check, not a result implied by notarization.
+The previously qualified owner app/settings were preserved during packaging.
 
-2026-11-28: an unsigned guided preview was built and expanded successfully; resources
-and the arm64/macOS minimum were checked. The current Mac has Apple Development
-identities but no Developer ID Application/Installer identities. Public signing,
-notarization and fresh-install acceptance remain blocked/pending; no claim that this
-preview is a signed release. Tests cover rejecting development signatures/private
-runtime data. The owner's working app has not been replaced by this preview.
+## Rebuild
 
-
-Signing follow-up: the owner approved creation of both Developer ID certificate
-types. Both certificates were issued and matched to separate private keys held
-only on the build Mac. `build_mac.sh` now uses a secure timestamp and hardened
-runtime on every nested Mach-O and the app when a Developer ID Application
-identity is selected; the development-signing path remains available. The full
-new build is waiting for macOS Keychain approval before signing can finish.
-Notarization and actual installation remain unqualified. No unsigned preview
-was promoted to a release or used to replace the working app.
-
-
-The full Developer ID Application build and Developer ID Installer package now
-both pass signature validation, including a secure timestamp and hardened runtime.
-The package remains a private candidate. The expected PedalBridge notarization
-Keychain profile is absent; notarization credentials/setup and fresh-install
-acceptance are still required before public release. Signing keys/certificates
-are private build-machine state and are not included in source or installers.
+Use `scripts/build_mac.sh` with your own Developer ID Application identity.
+`scripts/package_mac_installer.py` accepts an isolated app/output path and your
+Developer ID Installer identity. `--notary-profile` uses an existing Keychain
+profile for submission and stapling. Credentials/private keys are never included
+in the app, package, image or repository. An unsigned preview remains explicitly
+local and must not be promoted to distribution.

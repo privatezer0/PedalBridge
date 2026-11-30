@@ -24,8 +24,14 @@ def main():
  if a.unsigned_preview and (a.installer_identity or a.notary_profile):p.error('Unsigned previews cannot claim signing or notarization.')
  info=validate_app(app,a.unsigned_preview);out.parent.mkdir(parents=True,exist_ok=True)
  with tempfile.TemporaryDirectory(prefix='pedalbridge-pkg-') as tmp:
-  w=pathlib.Path(tmp);component=w/'PedalBridge-component.pkg'
-  subprocess.run(['pkgbuild','--component',str(app),'--install-location','/Applications','--identifier','com.privatezero.pedalbridge.installer','--version',info['CFBundleShortVersionString'],str(component)],check=True)
+  w=pathlib.Path(tmp);component=w/'PedalBridge-component.pkg';payload=w/'payload'
+  destination=payload/'Applications/PedalBridge.app';destination.parent.mkdir(parents=True)
+  subprocess.run(['ditto',str(app),str(destination)],check=True)
+  # Install only into Applications, even when another copy exists on a build or
+  # backup volume. Never let Installer relocate the payload onto that copy.
+  components=w/'components.plist'
+  components.write_bytes(plistlib.dumps([dict(RootRelativeBundlePath='Applications/PedalBridge.app',BundleIsRelocatable=False,BundleIsVersionChecked=True,BundleOverwriteAction='upgrade')]))
+  subprocess.run(['pkgbuild','--root',str(payload),'--component-plist',str(components),'--install-location','/','--identifier','com.privatezero.pedalbridge.installer','--version',info['CFBundleShortVersionString'],str(component)],check=True)
   (w/'welcome.html').write_text('<html><body><h1>Welcome to PedalBridge</h1><p>Connect your pedal to this Mac and control it from your tablet.</p><p>This installer adds PedalBridge to Applications. Your saved presets, studio audio settings and existing helper preferences are preserved.</p><p>Requires an Apple silicon Mac with macOS14 or later.</p>'+('<p><b>Local unsigned installer preview. Not approved for distribution.</b></p>' if a.unsigned_preview else '')+'</body></html>')
   (w/'conclusion.html').write_text('<html><body><h1>Ready to connect</h1><ol><li>Open PedalBridge from Applications.</li><li>Allow Bluetooth and Local Network access when macOS asks.</li><li>Connect Stadium or Quad Cortex to this Mac with a USB data cable.</li><li>Choose this Mac in the tablet app’s PedalBridge settings.</li></ol><p>Close the official desktop editor while the tablet is editing the same pedal.</p></body></html>')
   (w/'LICENSE.txt').write_text((ROOT/'LICENSE').read_text())
