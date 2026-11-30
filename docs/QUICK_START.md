@@ -19,38 +19,29 @@ Close other editors using the same pedal before connecting the tablet.
 The Mac installer supports Apple silicon and macOS 14 or later. It keeps existing
 helper settings and does not change studio audio or saved pedal presets.
 
-## Prepare a Raspberry Pi 5
+## Prepare a Raspberry Pi
 
-The clean image and its Imager catalog are a qualification candidate until the
-physical Pi checks are complete. Do not use a development image on your working
-card without preserving that card first.
+Use **official Raspberry Pi OS Lite (64-bit)**. Prepare it with Raspberry Pi
+Imager and create your own login, SSH access and initial internet connection.
+PedalBridge does not need a custom operating-system image.
 
-1. Open **Raspberry Pi Imager 2**. Load the supplied `pedalbridge-imager.json`
-   as the custom content repository in **App Options**.
-2. Choose **Raspberry Pi 5**, then the **PedalBridge** image, then the SD card.
-   A card of at least 16 GB is suitable; larger cards also work. Writing erases
-   the selected card.
-3. Complete the normal setup pages: choose a device name, your own login,
-   Wi-Fi country, optional home Wi-Fi, and enable SSH. Do not skip these pages.
-   You do not need to edit or copy any extra configuration file.
-4. Write and verify the card. Put it into the Pi and power it from the official
-   supply. The helper starts automatically after first setup.
-5. Connect the pedal to the Pi by USB. Choose the nearby Pi in the tablet app.
-   There is no PedalBridge account, pairing link or code to enter.
+Copy **PedalBridge-Pi-Setup.zip** onto the Pi, unzip it and run:
 
-Home Wi-Fi lets the Pi reach the internet and lets you use SSH with the login
-you chose in Imager. Away from that network it can use its own hotspot. Normal
-tablet control uses Bluetooth; you do not need to join the hotspot to edit pedals.
-The app's **PedalBridge** settings show pedal status, allow changing home Wi-Fi,
-and can restart the helper without restarting the Pi.
+```sh
+cd PedalBridge
+sudo bash install.sh
+```
 
-The web dashboard is off by default. Enable it from the tablet only when needed
-for troubleshooting. SSH remains available using your Imager login and device
-name, such as `pedalbridge.local`, when both computers can reach the Pi's network.
+The guide asks what to call this PedalBridge, which Wi-Fi to join and your Wi-Fi
+country. Press Enter to keep a working network without re-entering its password.
+It installs the helper and starts it automatically. Your login and SSH keys stay
+unchanged. [Full simple instructions](PI_SETUP.md).
 
-No personal login, saved Wi-Fi, SSH key or Codex account comes inside the image.
-Each Pi creates its own helper identity, SSH host keys and hotspot credentials.
-Pi Zero compatibility is a separate test; the current image targets Pi 5.
+Choose the named helper in the tablet app. Home Wi-Fi provides internet and SSH;
+away from home the Pi can use its own hotspot. Tablet control uses Bluetooth.
+The web page is off by default and can be enabled from the tablet for troubleshooting.
+No personal account, network password, Codex login or helper identity is bundled.
+Use the official power supply. Smaller Pi models require separate testing.
 
 ## If the app cannot connect
 

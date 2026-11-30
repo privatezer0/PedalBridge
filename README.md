@@ -1,11 +1,17 @@
 ## 0.5.3 — signed Mac installer and guided setup
 
+For Raspberry Pi, use official Raspberry Pi OS Lite (64-bit), copy the guided
+installer ZIP to the Pi and run `sudo bash install.sh`. It asks for a device name
+and home Wi-Fi. [Simple Pi setup instructions](docs/PI_SETUP.md).
+The custom SD-image prototype is not a public release.
+
 The [Mac installer](https://github.com/privatezer0/PedalBridge/releases/tag/v0.5.3)
 is Developer ID signed, Apple-notarized and stapled, for Apple silicon Macs running
 macOS 14 or later. Its short setup guide appears once and can be reopened.
 See [Quick start](docs/QUICK_START.md) and [installer checks](docs/MAC_INSTALLER.md).
-The new guided Pi image is still a private qualification candidate pending real
-Pi 5 startup, radio and USB checks. Android remains beta.
+The Pi uses stock Raspberry Pi OS plus the guided software installer. First boot
+and radio/USB checks on the physical Pi remain separate from installer checks.
+Android remains beta.
 
 ##0.5.1 — Official editor priority on Mac
 

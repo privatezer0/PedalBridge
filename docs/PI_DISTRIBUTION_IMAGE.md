@@ -1,3 +1,11 @@
+# Custom image prototype withdrawn — November 30, 2026
+
+Use official Raspberry Pi OS Lite (64-bit) and the [guided software installer](PI_SETUP.md).
+The custom-image prototype failed physical-card read-back verification and is not
+a release download. The records below are historical; do not distribute these images.
+
+---
+
 # Current clean-image setup — PedalBridge 0.5.3
 
 See [the short setup guide](QUICK_START.md). Raspberry Pi Imager 2 uses the

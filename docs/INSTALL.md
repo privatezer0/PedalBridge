@@ -17,12 +17,13 @@ its Wi-Fi; Matrix Mixer needs USB. Quad Cortex needs USB. Close other editors
 using the same pedal. Existing presets, helper identity and studio audio settings
 remain outside the installer payload. See [installer checks](MAC_INSTALLER.md).
 
-## Raspberry Pi 5 clean image
+## Raspberry Pi — stock OS and guided setup
 
-The guided clean-image workflow is described in [Quick start](QUICK_START.md).
-It uses the standard Raspberry Pi Imager setup pages and never ships an account
-or home network. Physical acceptance is still pending; it is not yet a public
-image download. The following installer is for an already running Pi.
+Use **official Raspberry Pi OS Lite (64-bit)** and the
+[guided PedalBridge installer](PI_SETUP.md). The custom-image prototype is
+withdrawn from release consideration after card read-back verification failed.
+It is not a public download. The normal software installer is the supported
+direction; it does not replace or rebuild Raspberry Pi OS.
 
 ## Existing 64-bit Raspberry Pi OS
 
