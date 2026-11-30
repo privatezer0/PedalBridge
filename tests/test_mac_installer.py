@@ -20,4 +20,11 @@ class MacInstallerTests(unittest.TestCase):
  def test_developer_id_runtime_required(self):
   with tempfile.TemporaryDirectory() as d,patch.object(pkg.subprocess,'run'),patch.object(pkg.subprocess,'check_output',return_value='Authority=Developer ID Application: publisher\nflags=0x10000(runtime)'):
    pkg.validate_app(self.app(d),False)
+ def test_nested_native_dependency_cannot_exceed_the_advertised_os(self):
+  with tempfile.TemporaryDirectory() as d:
+   app=self.app(d);native=app/'Contents/native.so';native.write_bytes(b'\xcf\xfa\xed\xfe'+b'fixture')
+   with patch.object(pkg.subprocess,'check_output',return_value='cmd LC_BUILD_VERSION\n minos 26.0\n sdk 26.5'):
+    with self.assertRaisesRegex(ValueError,'newer macOS'):pkg.validate_deployment(app,'14.0')
+   with patch.object(pkg.subprocess,'check_output',return_value='cmd LC_BUILD_VERSION\n minos 14.0\n sdk 26.5'):
+    pkg.validate_deployment(app,'14.0')
 if __name__=='__main__':unittest.main()

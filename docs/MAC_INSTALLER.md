@@ -1,4 +1,4 @@
-# Mac installer — PedalBridge 0.5.3 (25)
+# Mac installer — PedalBridge 0.5.3 (27)
 
 The Mac package is signed with Developer ID Installer. Its full application uses
 Developer ID Application signing, hardened runtime and secure timestamps. Apple
@@ -31,3 +31,8 @@ Developer ID Installer identity. `--notary-profile` uses an existing Keychain
 profile for submission and stapling. Credentials/private keys are never included
 in the app, package, image or repository. An unsigned preview remains explicitly
 local and must not be promoted to distribution.
+
+The final compatibility audit checks every nested Mach-O against the advertised
+macOS minimum, including the rebuilt MIDI extension. All target macOS14 or earlier.
+Builds25/26 were private intermediate candidates and must not be distributed.
+Use MACOSX_DEPLOYMENT_TARGET=14.0 when installing native build dependencies.

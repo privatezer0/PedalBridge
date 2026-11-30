@@ -5,7 +5,7 @@ SSH host key, tablet token or Codex login. Each installation creates its own sta
 
 ## Mac (Apple silicon, macOS 14 or later)
 
-Open the signed **PedalBridge-Mac-0.5.3-build25-arm64.pkg** and follow the
+Open the signed **PedalBridge-Mac-0.5.3-build27-arm64.pkg** and follow the
 installer. The package is Developer ID signed, Apple notarized and stapled. Open
 PedalBridge in Applications; the first-run guide covers cable connections,
 Bluetooth permission and choosing this Mac from your tablet. The guide appears

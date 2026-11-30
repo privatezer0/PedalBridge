@@ -3,9 +3,19 @@
 Never installs the package or changes local services. Existing user state is not
 part of the payload. An explicitly unsigned preview is for local review only.
 """
-import argparse,pathlib,plistlib,subprocess,tempfile,html,sys
+import argparse,pathlib,plistlib,subprocess,tempfile,html,sys,re
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 FORBIDDEN={'auth.json','connection.json','config.toml','ap.json','config.json','.codex','.ssh'}
+def validate_deployment(app,minimum):
+ magic={b'\xfe\xed\xfa\xce',b'\xce\xfa\xed\xfe',b'\xfe\xed\xfa\xcf',b'\xcf\xfa\xed\xfe',b'\xca\xfe\xba\xbe',b'\xbe\xba\xfe\xca',b'\xca\xfe\xba\xbf'}
+ def version(value):return tuple(int(v) for v in value.split('.'))+(0,)*(3-len(value.split('.')))
+ for path in app.rglob('*'):
+  if not path.is_file() or path.is_symlink():continue
+  with path.open('rb') as stream:head=stream.read(4)
+  if head not in magic:continue
+  text=subprocess.check_output(['vtool','-show-build',str(path)],text=True,stderr=subprocess.DEVNULL)
+  targets=re.findall(r'cmd LC_(?:BUILD_VERSION|VERSION_MIN_MACOSX).*?(?:minos|version)\s+(\d+(?:\.\d+)*)',text,re.S)
+  if not targets or any(version(v)>version(minimum) for v in targets):raise ValueError('Native component requires newer macOS than the installer promises: '+str(path.relative_to(app)))
 def validate_app(app,preview):
  info=plistlib.loads((app/'Contents/Info.plist').read_bytes())
  if info['CFBundleIdentifier']!='com.privatezero.pedalbridge':raise ValueError('Choose the PedalBridge application bundle.')
@@ -14,6 +24,7 @@ def validate_app(app,preview):
  subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
  signature=subprocess.check_output(['codesign','--display','--verbose=4',str(app)],stderr=subprocess.STDOUT,text=True)
  if not preview and ('Authority=Developer ID Application:' not in signature or 'runtime' not in signature):raise ValueError('Distribution requires a hardened-runtime Developer ID Application signature. Apple Development is not a public distribution signature.')
+ if not preview:validate_deployment(app,info.get('LSMinimumSystemVersion','14.0'))
  return info
 
 def main():

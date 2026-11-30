@@ -4,6 +4,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BUILD=${PEDALBRIDGE_BUILD:-$ROOT/build}
 export PYINSTALLER_CONFIG_DIR="${PYINSTALLER_CONFIG_DIR:-$ROOT/work/pyinstaller-cache}"
 IDENTITY=${CODE_SIGN_IDENTITY:-Apple Development}
+export MACOSX_DEPLOYMENT_TARGET=14.0
 mkdir -p "$BUILD"
 "$ROOT/work/venv/bin/python" -m PyInstaller --noconfirm --clean --onedir --name pedalbridge-server --paths "$ROOT" --paths "$ROOT/third_party/pyquadcortex" --collect-all pyquadcortex --hidden-import hid --distpath "$BUILD/server" --workpath "$BUILD/pyinstaller" --specpath "$BUILD" "$ROOT/scripts/server_entry.py" > "$ROOT/work/packaging.log" 2>&1
 APP="$BUILD/PedalBridge.app"
@@ -20,12 +21,12 @@ for SIZE in 16 32 128 256 512; do
  sips -z "$DOUBLE" "$DOUBLE" "$ROOT/assets/brand/pedalbridge-icon.png" --out "$ICONSET/icon_${SIZE}x${SIZE}@2x.png" >/dev/null
 done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/PedalBridge.icns"
-swiftc -parse-as-library -O "$ROOT/mac/App.swift" "$ROOT/mac/SetupView.swift" "$ROOT/mac/Bluetooth.swift" "$ROOT/mac/BluetoothStreams.swift" -o "$APP/Contents/MacOS/PedalBridge"
-swiftc -O "$ROOT/mac/MIDI.swift" -o "$APP/Contents/Resources/pedalbridge-midi"
-swiftc -O "$ROOT/mac/QCMIDI.swift" -o "$APP/Contents/Resources/pedalbridge-qc-midi"
+swiftc -target arm64-apple-macos14.0 -module-cache-path "$ROOT/work/module-cache" -parse-as-library -O "$ROOT/mac/App.swift" "$ROOT/mac/SetupView.swift" "$ROOT/mac/Bluetooth.swift" "$ROOT/mac/BluetoothStreams.swift" -o "$APP/Contents/MacOS/PedalBridge"
+swiftc -target arm64-apple-macos14.0 -module-cache-path "$ROOT/work/module-cache" -O "$ROOT/mac/MIDI.swift" -o "$APP/Contents/Resources/pedalbridge-midi"
+swiftc -target arm64-apple-macos14.0 -module-cache-path "$ROOT/work/module-cache" -O "$ROOT/mac/QCMIDI.swift" -o "$APP/Contents/Resources/pedalbridge-qc-midi"
 python3 - "$APP" <<'PY'
 import pathlib,plistlib,sys
-app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.5.3',CFBundleVersion='25',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your pedals on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
+app=pathlib.Path(sys.argv[1]);info=dict(CFBundleName='PedalBridge',CFBundleDisplayName='PedalBridge',CFBundleIdentifier='com.privatezero.pedalbridge',CFBundleExecutable='PedalBridge',CFBundlePackageType='APPL',CFBundleShortVersionString='0.5.3',CFBundleVersion='27',LSMinimumSystemVersion='14.0',NSHighResolutionCapable=True,NSLocalNetworkUsageDescription='Connect your tablet to PedalBridge and discover your pedals on your local network.',NSBonjourServices=['_pedalbridge._tcp','_stadiumserver._tcp'])
 info['NSBluetoothAlwaysUsageDescription']='Connect nearby tablets to your pedals over Bluetooth.'
 info['CFBundleIconFile']='PedalBridge'
 (app/'Contents/Info.plist').write_bytes(plistlib.dumps(info))
