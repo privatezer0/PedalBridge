@@ -833,3 +833,19 @@ Pi still advertises0.5.1 with this targeted engine update; installed module SHA2
 `ad3fd587ec9eca42418028caf10836b187a5b029a99443e770a971f008d574d1`.
 No OS/network/account changes. Root diagnostic session ended and sudo cache cleared.
 Mac helper package and Mac QCPad remain unchanged; their rollout is owner-deferred.
+
+## Mac helper refresh for full iPad57 — November29,2026
+
+Built full Mac PedalBridge0.5.2(24) in isolated build/IOSClient57 from the canonical
+engine, including the musician-facing Capture/IR export note and import checks.
+264 helper tests pass. Frozen packaged preset_files, backend, edit_history and
+quad_cortex modules compare equal to compiled source, ignoring source filenames
+only. Complete Developer ID application signature passes deep/strict verification,
+with hardened runtime and secure timestamp.
+
+Installed after clean app shutdown. Saved Mac helper preferences compare equal;
+existing app-support data was retained without resetting pairing or connection
+choices. Fresh status confirms Stadium reconnects by USB and QC correctly remains
+offline while attached directly to iPad. Actual iPad-to-this-Mac QC route checks
+are still pending cable movement; do not claim them from local tests or signing.
+This is a helper update, not a Mac QCPad app rollout or a notarized public installer.
