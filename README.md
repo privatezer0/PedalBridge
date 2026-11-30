@@ -1,6 +1,6 @@
 ## Windows beta build
 
-A separate Windows x64 installer is being prepared for physical testing. It uses
+A separate Windows x64 beta installer has passed native build/install checks and awaits physical testing. It uses
 local network tablet connections; Bluetooth is not included. Mac/Pi releases and
 iOS/Android builds remain unchanged. [Windows setup and test checklist](docs/WINDOWS_SETUP.md).
 
