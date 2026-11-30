@@ -1,0 +1,3 @@
+-r ../requirements.txt
+# PyZMQ's Windows Proactor event-loop bridge; not installed on Mac or Pi.
+tornado>=6.5,<7

@@ -55,6 +55,15 @@ class WindowsHostTests(unittest.TestCase):
   self.assertIsInstance(windows_editors.running('stadium'),bool)
 
 class WindowsLoopback(unittest.IsolatedAsyncioTestCase):
+ async def test_real_zmq_request_reply_on_default_event_loop(self):
+  import zmq,zmq.asyncio
+  context=zmq.asyncio.Context();server=context.socket(zmq.REP);client=context.socket(zmq.REQ)
+  server.setsockopt(zmq.LINGER,0);client.setsockopt(zmq.LINGER,0)
+  try:
+   port=server.bind_to_random_port('tcp://127.0.0.1');client.connect('tcp://127.0.0.1:'+str(port))
+   await client.send(b'read-only-test');self.assertEqual(await asyncio.wait_for(server.recv(),3),b'read-only-test')
+   await server.send(b'confirmed');self.assertEqual(await asyncio.wait_for(client.recv(),3),b'confirmed')
+  finally:client.close();server.close();context.term()
  async def test_real_tls_auto_connect_status_and_wrong_token(self):
   import ssl
   from pedalbridge.security import Identity
