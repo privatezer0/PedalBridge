@@ -1,12 +1,12 @@
 """Read-only Windows network inventory. No driver, route or adapter changes."""
-import hashlib,ipaddress,json,pathlib,subprocess,time
+import ctypes,hashlib,ipaddress,json,pathlib,struct,subprocess,time
 
 _cache=(0,None)
 def inventory():
     global _cache
-    if time.monotonic()-_cache[0]<.5 and _cache[1] is not None:return _cache[1]
+    if time.monotonic()-_cache[0]<2 and _cache[1] is not None:return _cache[1]
     script=pathlib.Path(__file__).with_name('windows_inventory.ps1')
-    result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',script.read_text()],capture_output=True,text=True,encoding='utf-8',timeout=5,check=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',script.read_text()],capture_output=True,text=True,encoding='utf-8',timeout=30,check=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     value=json.loads(result.stdout)
     if not isinstance(value,dict):raise RuntimeError('Windows network inventory unavailable')
     _cache=(time.monotonic(),value);return value
@@ -24,10 +24,16 @@ def route_interface(host):
     try:
         address=ipaddress.ip_address(host.split('%')[0]);scope=host.partition('%')[2]
         if scope and not scope.isdigit():return None
-        # Input is parsed as an IP address before reaching this fixed command.
-        result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',"(Find-NetRoute -RemoteIPAddress '"+str(address)+(('%'+scope) if scope else '')+"' -ErrorAction Stop | Select-Object -Last 1).InterfaceIndex"],capture_output=True,text=True,timeout=3,check=True,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-        return str(int(result.stdout.strip()))
-    except (ValueError,OSError,subprocess.SubprocessError):return None
+        # Query the actual OS route directly, without launching PowerShell per edit.
+        raw=(struct.pack('<HH',2,0)+address.packed+b'\0'*8 if address.version==4 else
+             struct.pack('<HHI16sI',23,0,0,address.packed,int(scope or 0)))
+        data=ctypes.create_string_buffer(raw);index=ctypes.c_ulong()
+        api=ctypes.WinDLL('iphlpapi').GetBestInterfaceEx
+        api.argtypes=[ctypes.c_void_p,ctypes.POINTER(ctypes.c_ulong)];api.restype=ctypes.c_ulong
+        if api(data,ctypes.byref(index)):return None
+        return str(index.value)
+    except (ValueError,OSError):return None
+
 
 def usb_peers():
     value=inventory();interfaces={str(a['index']) for a in stadium_adapters(value)};result=[]
