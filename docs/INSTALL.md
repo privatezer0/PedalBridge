@@ -17,7 +17,14 @@ its Wi-Fi; Matrix Mixer needs USB. Quad Cortex needs USB. Close other editors
 using the same pedal. Existing presets, helper identity and studio audio settings
 remain outside the installer payload. See [installer checks](MAC_INSTALLER.md).
 
-## Raspberry Pi 5 / 64-bit Raspberry Pi OS
+## Raspberry Pi 5 clean image
+
+The guided clean-image workflow is described in [Quick start](QUICK_START.md).
+It uses the standard Raspberry Pi Imager setup pages and never ships an account
+or home network. Physical acceptance is still pending; it is not yet a public
+image download. The following installer is for an already running Pi.
+
+## Existing 64-bit Raspberry Pi OS
 
 Start with an already booted Raspberry Pi OS Lite (64-bit), with your own SSH
 login and internet connection. Extract the Pi installer archive and run:

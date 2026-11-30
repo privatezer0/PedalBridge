@@ -2,7 +2,7 @@
 """Finish a clean image after Raspberry Pi Imager creates its owner's login.
 
 No shared passwords/accounts, no filesystem resize, no clone of an existing Pi.
-Country must be supplied by the setup wizard on the FAT boot partition.
+Account and country come from the standard Raspberry Pi Imager setup pages.
 """
 import json,os,re,secrets,subprocess,sys
 from pathlib import Path
@@ -27,7 +27,19 @@ def prepare(root,admin,country):
     atomic(root/'etc/pedalbridge/setup-complete.json',json.dumps({'schema':1,'country':country})+'\n',0o600)
     return profile
 
-def retain_imager_home(run=subprocess.run):
+def imager_wifi_names(root):
+    import yaml
+    p=Path(root)/'boot/firmware/network-config'
+    if not p.exists() or p.stat().st_size>256*1024:return set()
+    data=yaml.safe_load(p.read_text()) or {}
+    if not isinstance(data,dict):return set()
+    network=data.get('network',data)
+    radios=network.get('wifis',{}) if isinstance(network,dict) else {}
+    radio=radios.get('wlan0',{}) if isinstance(radios,dict) else {}
+    points=radio.get('access-points',{}) if isinstance(radio,dict) else {}
+    return {name for name in points if isinstance(name,str)} if isinstance(points,dict) else set()
+
+def retain_imager_home(run=subprocess.run,root='/'):
     """Copy only the active infrastructure profile into the helper's named slot.
 
     Keep Imager's original profile and UUID untouched. Credentials remain local
@@ -41,23 +53,71 @@ def retain_imager_home(run=subprocess.run):
         import uuid
         active=query(['GENERAL.CON-UUID','device','show','wlan0'])
         try:active=str(uuid.UUID(active))
-        except ValueError:return False
-        mode=query(['802-11-wireless.mode','connection','show','uuid',active])
-        if mode not in ('','infrastructure'):return False
+        except ValueError:active=''
+        if active and query(['802-11-wireless.mode','connection','show','uuid',active]) not in ('','infrastructure'):active=''
+        if not active:
+            # First boot may happen away from home. Retain only the exact
+            # network chosen in Imager, even when it has never connected.
+            names=imager_wifi_names(root);matches=[]
+            if not names:return False
+            for value in query(['UUID','connection','show']).splitlines()[:32]:
+                try:identifier=str(uuid.UUID(value))
+                except ValueError:continue
+                if query(['connection.type','connection','show','uuid',identifier])!='802-11-wireless':continue
+                if query(['connection.interface-name','connection','show','uuid',identifier]) not in ('','wlan0'):continue
+                if query(['802-11-wireless.mode','connection','show','uuid',identifier]) not in ('','infrastructure'):continue
+                if query(['802-11-wireless.ssid','connection','show','uuid',identifier]) in names:matches.append(identifier)
+            if len(matches)!=1:return False
+            active=matches[0]
         run(['nmcli','connection','clone','uuid',active,'pedalbridge-client'],check=True,capture_output=True,text=True,timeout=15)
     run(['nmcli','connection','modify','pedalbridge-client','connection.autoconnect-priority','200'],check=True,capture_output=True,text=True,timeout=10)
     return True
 
+def imager_setup(root):
+    """Use only Imager's chosen login and country; never copy network secrets."""
+    root=Path(root)
+    legacy=root/'boot/firmware/pedalbridge-setup.json'
+    if legacy.exists():
+        value=json.loads(legacy.read_text())
+        if set(value)!={'schema','admin','country'} or value['schema']!=1:raise ValueError('Unsupported setup file')
+        return value
+    users=[]
+    for line in (root/'etc/passwd').read_text().splitlines():
+        row=line.split(':')
+        if len(row)==7 and 1000<=int(row[2])<65534 and row[0]!='pedalbridge' and row[6] not in ('/usr/sbin/nologin','/bin/false'):
+            users.append(row[0])
+    if len(users)!=1:raise ValueError('Choose your own login in Raspberry Pi Imager')
+    country=None
+    for path in ('proc/cmdline','boot/firmware/cmdline.txt'):
+        p=root/path
+        if p.exists():
+            match=re.search(r'(?:^|\s)cfg80211\.ieee80211_regdom=([A-Z]{2})(?:\s|$)',p.read_text())
+            if match:country=match[1];break
+    if country is None:
+        import yaml
+        p=root/'boot/firmware/network-config'
+        if p.exists() and p.stat().st_size<=256*1024:
+            data=yaml.safe_load(p.read_text()) or {}
+            if isinstance(data,dict):
+                network=data.get('network',data)
+                if isinstance(network,dict):
+                    radios=network.get('wifis',{})
+                    if isinstance(radios,dict):
+                        countries={r.get('regulatory-domain') for r in radios.values() if isinstance(r,dict) and isinstance(r.get('regulatory-domain'),str)}
+                        if len(countries)==1:country=countries.pop()
+    if country is None:raise ValueError('Choose your Wi-Fi country in Raspberry Pi Imager')
+    return {'schema':1,'admin':users[0],'country':country}
+
 def main():
     if os.geteuid()!=0:raise ValueError('First-boot service requires root')
-    setup=json.loads(Path('/boot/firmware/pedalbridge-setup.json').read_text())
-    if set(setup)!={'schema','admin','country'} or setup['schema']!=1:raise ValueError('Setup file is missing or unsupported')
+    setup=imager_setup('/')
     profile=prepare('/',setup['admin'],setup['country'])
-    # Typed commands only; no secrets in argv or journal output.
     subprocess.run(['visudo','-cf','/etc/sudoers.d/pedalbridge-dashboard'],check=True,capture_output=True)
-    subprocess.run(['iw','reg','set',setup['country']],check=True,capture_output=True)
+    # Provisioning also works without a radio attached (e.g. Ethernet setup).
+    # Radio readiness is reported by the normal workers; it must not block USB.
+    subprocess.run(['iw','reg','set',setup['country']],check=False,capture_output=True)
     for radio in ('wifi','bluetooth'):
-        subprocess.run(['rfkill','unblock',radio],check=True,capture_output=True)
+        subprocess.run(['rfkill','unblock',radio],check=False,capture_output=True)
     subprocess.run(['nmcli','connection','load',str(profile)],check=True,capture_output=True)
     retain_imager_home()
     subprocess.run(['chown','root:pedalbridge','/etc/pedalbridge','/etc/pedalbridge/config.json'],check=True)
@@ -67,4 +127,4 @@ def main():
     print('PedalBridge first setup completed. Choose this helper from the tablet app.')
 if __name__=='__main__':
     try:main()
-    except Exception:sys.exit('PedalBridge setup is incomplete. Complete Imager username/SSH options and copy the wizard setup file to the boot partition. Existing networks and logins were not replaced.')
+    except Exception:sys.exit('PedalBridge setup is incomplete. Choose a login, Wi-Fi country and SSH options in Raspberry Pi Imager. Existing networks and logins were not replaced.')

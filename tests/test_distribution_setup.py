@@ -61,3 +61,33 @@ class DistributionSetupTests(unittest.TestCase):
   s=(root/'pi/distribution/install-root.sh').read_text();self.assertIn("shadow.get('pi','')",s);self.assertIn('resize_rootfs: false',s);self.assertIn('NetworkingEnabled=true',s);self.assertIn('WirelessEnabled=true',s)
   for forbidden in ['chpasswd','authorized_keys','cloud-init.disabled','useradd --create-home','auth.json']:self.assertNotIn(forbidden,s)
 if __name__=='__main__':unittest.main()
+
+class ImagerSetupTests(unittest.TestCase):
+ tree=DistributionSetupTests.tree
+ def test_imager_country_and_login_need_no_extra_setup_file(self):
+  with tempfile.TemporaryDirectory() as d:
+   r=self.tree(d);p=r/'boot/firmware/cmdline.txt';p.parent.mkdir(parents=True);p.write_text('root=PARTUUID=test cfg80211.ieee80211_regdom=CA quiet\n')
+   self.assertEqual(setup.imager_setup(r),{'schema':1,'admin':'player','country':'CA'})
+   self.assertFalse((r/'etc/NetworkManager').exists())
+ def test_wifi_country_is_read_without_copying_home_credentials(self):
+  with tempfile.TemporaryDirectory() as d:
+   r=self.tree(d);p=r/'boot/firmware/network-config';p.parent.mkdir(parents=True);p.write_text('network:\n  version: 2\n  wifis:\n    wlan0:\n      regulatory-domain: US\n      access-points:\n        Example:\n          password: sample-test-only\n')
+   value=setup.imager_setup(r);self.assertEqual(value,{'schema':1,'admin':'player','country':'US'});self.assertNotIn('sample-test-only',json.dumps(value))
+ def test_missing_country_and_ambiguous_logins_fail_without_changes(self):
+  with tempfile.TemporaryDirectory() as d:
+   r=self.tree(d)
+   with self.assertRaisesRegex(ValueError,'country'):setup.imager_setup(r)
+   with (r/'etc/passwd').open('a') as f:f.write('another:x:1001:1001::/home/another:/bin/bash\n')
+   with self.assertRaisesRegex(ValueError,'login'):setup.imager_setup(r)
+   self.assertFalse((r/'etc/NetworkManager').exists())
+ def test_home_profile_is_retained_when_first_boot_is_away_from_home(self):
+  with tempfile.TemporaryDirectory() as d:
+   r=self.tree(d);p=r/'boot/firmware/network-config';p.parent.mkdir(parents=True);p.write_text('network:\n  wifis:\n    wlan0:\n      access-points:\n        Chosen network: {}\n')
+   identifier='c8c71a11-9fc5-441c-8744-01be31f8af51';calls=[]
+   def run(args,**kw):
+    calls.append(args);key=args[2] if len(args)>2 else ''
+    answers={'connection.id':'','GENERAL.CON-UUID':'','UUID':identifier,'connection.type':'802-11-wireless','connection.interface-name':'wlan0','802-11-wireless.mode':'infrastructure','802-11-wireless.ssid':'Chosen network'}
+    return subprocess.CompletedProcess(args,0,stdout=answers.get(key,''))
+   self.assertTrue(setup.retain_imager_home(run,r))
+   self.assertIn(['nmcli','connection','clone','uuid',identifier,'pedalbridge-client'],calls)
+   self.assertFalse(any('Chosen network' in arg for command in calls for arg in command))

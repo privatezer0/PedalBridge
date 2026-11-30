@@ -1,8 +1,8 @@
 """Package only public tracked source and a validated Mac app; never runtime state."""
 from pathlib import Path
 import argparse,gzip,hashlib,io,json,subprocess,tarfile,zipfile
-p=argparse.ArgumentParser();p.add_argument('--version',default='0.5.1');a=p.parse_args()
-root=Path(__file__).resolve().parents[1];out=root/'build/Installers';out.mkdir(parents=True,exist_ok=True)
+p=argparse.ArgumentParser();p.add_argument('--version',default='0.5.3');p.add_argument('--source-only',action='store_true');p.add_argument('--app',type=Path);p.add_argument('--output-dir',type=Path);a=p.parse_args()
+root=Path(__file__).resolve().parents[1];out=a.output_dir or root/'build/Installers';out.mkdir(parents=True,exist_ok=True)
 files=subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0')
 forbidden={'work','build','dist','.git','.venv','private','__pycache__'}
 manifest={};members=[]
@@ -19,11 +19,14 @@ with archive.open('wb') as raw,gzip.GzipFile(fileobj=raw,mode='wb',mtime=0) as g
   info=tarfile.TarInfo('PedalBridge/'+name);info.size=len(data);info.mode=mode;info.uid=info.gid=info.mtime=0;tar.addfile(info,io.BytesIO(data))
 with tarfile.open(archive) as tar:
  for name,data,mode in members:assert tar.extractfile('PedalBridge/'+name).read()==data
-app=root/'build/PedalBridge.app';subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
+with archive.open('rb') as stream:digest=hashlib.file_digest(stream,'sha256').hexdigest()
+print(archive.name,archive.stat().st_size,digest)
+if a.source_only:raise SystemExit(0)
+app=a.app or root/'build/PedalBridge.app';subprocess.run(['codesign','--verify','--deep','--strict',str(app)],check=True)
 for name in ['auth.json','connection.json','config.toml','ap.json','config.json']:
  if any(app.rglob(name)):raise RuntimeError('Runtime state found in Mac bundle: '+name)
 mac=out/f'PedalBridge-Mac-{a.version}-arm64.zip';subprocess.run(['ditto','-c','-k','--keepParent',str(app),str(mac)],check=True)
 with zipfile.ZipFile(mac) as z:assert z.testzip() is None
-for path in [archive,mac]:
+for path in [mac]:
  with path.open('rb') as stream:digest=hashlib.file_digest(stream,'sha256').hexdigest()
  print(path.name,path.stat().st_size,digest)

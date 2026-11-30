@@ -16,7 +16,7 @@ CHECK_BASE
 export DEBIAN_FRONTEND=noninteractive
 SOURCE=/opt/pedalbridge/source
 apt-get update
-apt-get install -y --no-install-recommends python3-venv python3-dev build-essential libasound2-dev libjack-jackd2-dev libhidapi-hidraw0 libusb-1.0-0 bluez avahi-daemon iw rfkill sudo network-manager cockpit-ws cockpit-bridge cockpit-system cockpit-networkmanager dnsmasq-base tzdata
+apt-get install -y --no-install-recommends python3-venv python3-dev python3-yaml build-essential libasound2-dev libjack-jackd2-dev libhidapi-hidraw0 libusb-1.0-0 bluez avahi-daemon iw rfkill sudo network-manager cockpit-ws cockpit-bridge cockpit-system cockpit-networkmanager dnsmasq-base tzdata
 id pedalbridge >/dev/null 2>&1 || useradd --system --home-dir /var/lib/pedalbridge --shell /usr/sbin/nologin --groups audio,plugdev pedalbridge
 install -d -m 700 -o pedalbridge -g pedalbridge /var/lib/pedalbridge
 python3 -m venv /opt/pedalbridge/venv

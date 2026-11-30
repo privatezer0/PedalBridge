@@ -1,3 +1,43 @@
+# Current clean-image setup — PedalBridge 0.5.3
+
+See [the short setup guide](QUICK_START.md). Raspberry Pi Imager 2 uses the
+provided catalog to offer its normal login, country, Wi-Fi and SSH wizard. No
+additional setup JSON file is required. An explicit legacy setup file remains
+supported for older callers. Home Wi-Fi is retained even when the first boot
+happens away from home, without altering the original Imager profile.
+
+The clean official-base build passed offline filesystem checking, privacy and
+ARM64 dependency audits. A separate disposable VM copy completed first setup,
+started the helper and SSH, and reconnected after reboot with the same host keys,
+hotspot settings and helper identity. The dashboard stayed off. The product
+image itself has never been booted or populated with those test accounts/keys.
+The final image also retains the exact Imager-selected home profile when that
+network is unavailable at first boot. Its separate VM acceptance includes real
+NetworkManager profile commands; unit tests alone do not qualify this path.
+
+Real Pi5 radio, USB and reboot acceptance remains required before publishing the
+image. VM results do not qualify hardware. The working owner Pi/card is untouched.
+The older candidate receipts below are historical and must not be distributed.
+
+## Current candidate receipt — November 30, 2026
+
+Built from the verified official Raspberry Pi OS Lite 64-bit image dated
+2026-10-06. The clean product is 8 GiB, compressed to 862,028,868 bytes.
+
+| File | SHA256 |
+| --- | --- |
+| `PedalBridge-Pi-0.5.3.img.xz` | `d73659c2afce695944b8885ad3ad040e960d18ee3ffbab43b6a4708e3622a80c` |
+| Extracted image | `ceef4b415bbb8103e5c7b6e1c31f4d8c1f6fd20d14fb2c1028c4f1f70810a309` |
+
+Both compressed and extracted bytes were fully read back. Offline filesystem
+checks, 17 provisioning/privacy checks and ARM64 dependency imports passed.
+The final source uses NetworkManager's supported `UUID` listing field when
+retaining a home profile; intermediate images using `connection.uuid` are retired.
+The 269 helper tests pass. Physical Pi 5 acceptance remains outstanding; these
+hashes identify a private qualification candidate, not an available public download.
+
+---
+
 # Clean Pi image — qualification candidate, not a beta download
 
 The distribution recipe under `pi/distribution` starts from an unprovisioned
@@ -21,18 +61,13 @@ Hotspot credentials are generated separately on each destination, never in Git.
 1. Choose the verified PedalBridge image in Raspberry Pi Imager.
 2. Use Imager's setup pages to choose a Pi name, your own username, SSH method and
    (optionally) home Wi-Fi. Do not reuse a sample/shared password.
-3. Save the wizard's `pedalbridge-setup.json` to the card's boot partition. It contains
-   only schema version, your chosen username and Wi-Fi country, for example:
-
-   ```json
-   {"schema":1,"admin":"player","country":"US"}
-   ```
-
-4. Boot on the official Pi power supply. Keep the initial card after setup; the
-   first-boot helper checks that Imager created the chosen login, applies the chosen
-   regulatory country and generates this unit's hotspot. A missing/invalid setup
-   file stops initialization with a clear journal message; it does not guess an
-   account, expose a shared credential or replace existing networks.
+3. Write and verify the card. No additional setup file is needed. Older callers
+   can still supply an explicit `pedalbridge-setup.json`; normal users should use
+   the Imager pages instead.
+4. Boot on the official Pi power supply. The first-boot helper checks the chosen
+   login and Wi-Fi country and generates this unit's hotspot. Incomplete or
+   ambiguous settings stop initialization with a clear journal message. It never
+   invents an owner account or replaces existing networks.
 5. Connect a pedal by USB. Select the nearby Pi from the tablet's PedalBridge page.
    Use that page for home Wi-Fi, status and service restart. SSH uses your Imager
    login. Enable the web dashboard only for troubleshooting.
