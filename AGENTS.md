@@ -73,3 +73,14 @@ USB/audio permissions. Optional compactState suppresses only identical idle snap
 legacy clients keep full replies. Direct iPad DriverKit testing is separate.
 
 Owner-authorized QC feature work (2026-11-27): implement the non-cloud QCPad parity backlog through typed helper actions, starting with undo/parameter controls, scene/expression, routing and Global EQ. Newly verified spare tests and restoration are authorized; preserve saved owner presets, snapshot/restore global settings, retain exact device/context/readback/no-replay guards. Cortex Cloud/account integration is excluded. The owner requests unattended work; do not introduce broad raw native commands or publish private contact/auth/device data.
+
+## Preserve the iOS clients — owner instruction, 2026-11-29
+
+Mac/Android work must retain compatibility with the tested full iOS clients. Keep
+helper build outputs isolated from app outputs, preserve existing typed request and
+response shapes, and do not require an iOS feature removal or settings reset. For
+shared protocol/engine changes, run helper tests plus the affected iOS client's
+regression suites and actual spare-preset route checks before claiming delivery.
+Keep the prior validated helper available outside the owner delivery folders until
+its replacement is qualified. Do not install a reduced iOS app to accommodate the
+helper or silently replay edits after reconnecting.
