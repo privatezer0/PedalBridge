@@ -19,6 +19,25 @@ Real Pi5 radio, USB and reboot acceptance remains required before publishing the
 image. VM results do not qualify hardware. The working owner Pi/card is untouched.
 The older candidate receipts below are historical and must not be distributed.
 
+## Corrected candidate — November 30, 2026
+
+The country-preparation correction below is included in this private candidate.
+Compressed size: 863,179,524 bytes. Extracted size: 8 GiB.
+
+| File | SHA256 |
+| --- | --- |
+| `PedalBridge-Pi-0.5.3.img.xz` | `51549fbe576aa98c78ed56e3e483043e9cd23f304d57098aaee77c9d3d5b524c` |
+| Extracted image | `ad301d60df127099b8f4c5c13d37e4a9136cd2ac57c32c54242cdbe0dd3c0ccb` |
+
+Offline filesystem and privacy audits pass; 272 helper tests pass. The product
+image contains no test accounts, SSH keys, home network or helper identity.
+A separately seeded copy of this exact packaged source completed normal fresh
+startup and SSH, retained the unavailable Imager home network in NetworkManager,
+and rebooted with unchanged SSH keys, hotspot profile and helper identity. The
+dashboard stayed inactive. Virtual machines have no Pi radio or pedal attached.
+Physical Pi 5 first-start, radio, USB and reboot acceptance is still required
+before publishing the image or promoting it into owner installer folders.
+
 ## Superseded candidate receipt — November 30, 2026
 
 Do not distribute this intermediate image. A first-start test with an unavailable
