@@ -800,3 +800,36 @@ imported. The populated success/explicit-continue branches are fixtures, not a
 new hardware audio-transfer claim. Mac helper app remains0.5.2(23) with its prior
 bundled engine; no Mac helper rebuild/distribution was started. Mac QCPad sound-
 check build/testing is deferred at the owner's request.
+
+## iPad57 import hardware follow-up — November29,2026
+
+Actual iPad Bluetooth/Pi/QC USB tests now pass: cancel a preset with unavailable
+Capture/dual-IR selections without importing; explicitly Continue into an empty
+slot with missing blocks bypassed; import the IR WAV and then normally import the
+preset with its matching existing Capture and both IR slots present. Complete
+native comparisons independently confirm retained settings. Actual sound-list text
+contains the Capture/IR names, with no IDs. Warning copy is short and grouped by
+sound type, with Cancel / Continue and no checkbox.
+
+Hardware found that File CREATE/LOAD resets Capture controls/bypass and can clear
+IR selections even when their WAV already exists. Initial loading checks tolerate
+only the known Capture-value/bypass and IR-selection resets. The new slot is
+materialized and recalled once; available IRs are assigned using typed IR controls,
+Capture controls are restored, bypass is applied in a separate message, and Save
+plus complete strict native readback confirms the result. Missing sound fields may
+resolve to the device's unavailable fallback, but their blocks are kept bypassed;
+other control/scene/expression/structural state remains strictly checked. Tokens
+are consumed before CREATE; uncertain writes are never retried automatically.
+
+All stopped test runs were restored before proceeding. Final owner tone/location/
+scene/dirty state, occupied preset listing and full IR-library metadata restored.
+Only the known new spares and generated IR/source were removed; no existing
+Capture/IR file was changed.22 targeted preset tests pass on actual Pi, including
+native-reset simulation, strict unrelated-control comparisons and typed IR recovery.
+QCPad182 Python tests and full browser tests pass. Tests used actual WK/native calls,
+not new physical finger or external file-provider coverage.
+
+Pi still advertises0.5.1 with this targeted engine update; installed module SHA256:
+`ad3fd587ec9eca42418028caf10836b187a5b029a99443e770a971f008d574d1`.
+No OS/network/account changes. Root diagnostic session ended and sudo cache cleared.
+Mac helper package and Mac QCPad remain unchanged; their rollout is owner-deferred.

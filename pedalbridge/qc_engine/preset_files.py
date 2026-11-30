@@ -130,6 +130,132 @@ def sound_check(engine,preset):
  signature=hashlib.sha256(json.dumps(problems,sort_keys=True,separators=(',',':')).encode()).hexdigest()
  return dict(sounds=items,missingSounds=sum(i['status']=='missing' for i in items),uncheckedSounds=sum(i['status']=='unchecked' for i in items),soundCheck=signature)
 
+def unresolved_fields(preset,check):
+ """Only unverified audio selections may differ after native loading."""
+ bad={(i['kind'],i['key']) for i in check['sounds'] if i['status']!='found'};mask={}
+ for ri,row in enumerate(preset.chains):
+  for ci,model in enumerate(row.models):
+   cell=(row.row if row.HasField('row') else ri,model.column if model.HasField('column') else ci)
+   params={p.index if p.HasField('index') else i:p for i,p in enumerate(model.params)}
+   for index,param in params.items():
+    kind='Capture' if model.hash in (14000,14001) and index==5 else 'IR' if model.hash in range(29001,29009) and index in (2,10) else None
+    if not kind:continue
+    for scene,value in enumerate(param.param_values):
+     if value.WhichOneof('value')!='string_value':continue
+     key=value.string_value
+     if kind=='Capture' and re.fullmatch(r'[0-9a-fA-F]{64}.*',key):key=key[:64]
+     if (kind,key) not in bad:continue
+     fields=mask.setdefault(cell,set());fields.add((index,scene))
+     nameindex={2:22,10:23}.get(index)
+     if nameindex in params and params[nameindex].param_values:fields.add((nameindex,min(scene,len(params[nameindex].param_values)-1)))
+ return mask
+
+def import_signature(engine,preset,mask):
+ clone=bp.BinaryPreset();clone.CopyFrom(preset)
+ for ri,row in enumerate(clone.chains):
+  for ci,model in enumerate(row.models):
+   cell=(row.row if row.HasField('row') else ri,model.column if model.HasField('column') else ci)
+   fields=mask.get(cell,set())
+   for pi,param in enumerate(model.params):
+    index=param.index if param.HasField('index') else pi
+    for scene,value in enumerate(param.param_values):
+     if (index,scene) in fields and value.WhichOneof('value')=='string_value':value.string_value=''
+ for ri,row in enumerate(clone.bypass):
+  for ci,column in enumerate(row.colBypass):
+   if (row.row if row.HasField('row') else ri,column.column if column.HasField('column') else ci) in mask:
+    for scene in column.sceneBypass:scene.bypass=False
+ return fingerprint(types.SimpleNamespace(preset=clone,model_signature=engine.model_signature))
+
+def loading_signature(engine,preset,mask):
+ # Native Capture loading resets controls/bypass. These are restored and checked
+ # strictly AFTER this initial, bounded confirmation of the new saved slot.
+ clone=bp.BinaryPreset();clone.CopyFrom(preset);capture_cells=set()
+ for ri,row in enumerate(clone.chains):
+  for ci,model in enumerate(row.models):
+   if model.hash in range(29001,29009):
+    for pi,param in enumerate(model.params):
+     if (param.index if param.HasField('index') else pi) in (2,10,22,23):
+      for value in param.param_values:
+       if value.WhichOneof('value')=='string_value':value.string_value=''
+   if model.hash not in (14000,14001):continue
+   capture_cells.add((row.row if row.HasField('row') else ri,model.column if model.HasField('column') else ci))
+   for param in model.params:param.ClearField('param_values')
+ for ri,row in enumerate(clone.bypass):
+  for ci,column in enumerate(row.colBypass):
+   if (row.row if row.HasField('row') else ri,column.column if column.HasField('column') else ci) in capture_cells:
+    for scene in column.sceneBypass:scene.bypass=False
+ return import_signature(engine,clone,mask)
+
+def resolved_import(preset,actual,mask):
+ target=bp.BinaryPreset();target.CopyFrom(preset)
+ def models(p):return {(r.row if r.HasField('row') else ri,m.column if m.HasField('column') else ci):m for ri,r in enumerate(p.chains) for ci,m in enumerate(r.models)}
+ current=models(actual)
+ for cell,model in models(target).items():
+  fields=mask.get(cell,set());source=current[cell]
+  params={p.index if p.HasField('index') else i:p for i,p in enumerate(source.params)}
+  for pi,param in enumerate(model.params):
+   index=param.index if param.HasField('index') else pi
+   for scene,value in enumerate(param.param_values):
+    if (index,scene) in fields:value.CopyFrom(params[index].param_values[scene])
+ for ri,row in enumerate(target.bypass):
+  for ci,column in enumerate(row.colBypass):
+   if (row.row if row.HasField('row') else ri,column.column if column.HasField('column') else ci) in mask:
+    for scene in column.sceneBypass:scene.bypass=True
+ return target
+
+def restore_import_irs(engine,target):
+ # File loading can clear IR selections even when the WAV is already installed.
+ # Assign through the typed IR controls after materializing the new slot.
+ from pyquadcortex.protocol import targets
+ library=None;selected=engine.snapshot['scene'];changed_scene=False
+ def params(m):return {p.index if p.HasField('index') else i:p for i,p in enumerate(m.params)}
+ for ri,row in enumerate(target.chains):
+  for ci,model in enumerate(row.models):
+   if model.hash not in range(29001,29009):continue
+   r=row.row if row.HasField('row') else ri;c=model.column if model.HasField('column') else ci;wanted=params(model);current=params(engine.model_at(engine.preset,r,c))
+   for slot,keyindex,nameindex in [(0,2,22),(1,10,23)]:
+    if keyindex not in wanted or nameindex not in wanted:continue
+    keyparam=wanted[keyindex];nameparam=wanted[nameindex]
+    for scene,value in enumerate(keyparam.param_values):
+     key=value.string_value
+     if not key or key in ('none','0'):continue
+     actual=current.get(keyindex);names=current.get(nameindex)
+     name=nameparam.param_values[min(scene,len(nameparam.param_values)-1)].string_value if nameparam.param_values else ''
+     if actual and scene<len(actual.param_values) and actual.param_values[scene].string_value==key and names and names.param_values[min(scene,len(names.param_values)-1)].string_value==name:continue
+     if library is None:library=engine.q.list_irs(timeout=6)
+     entry=next((e for e in library if e.key==key),None)
+     if entry is None:raise RuntimeError('An IR is no longer on this pedal. Select it in the imported preset before using it.')
+     cell=targets.Block(r,c)
+     if keyparam.scene_mode:
+      engine.q.set_param(cell,keyindex,key,scene=scene,promote=False);engine.q.set_param(cell,nameindex,entry.name,scene=scene,promote=False);changed_scene=True
+      nameparam.param_values[min(scene,len(nameparam.param_values)-1)].string_value=entry.name
+     else:
+      engine.q.set_ir(cell,entry,slot=slot)
+      for v in nameparam.param_values:v.string_value=entry.name
+      break
+ if changed_scene:engine.q.switch_scene(selected)
+ engine.refresh()
+
+def restore_import_bypass(engine,target,mask):
+ # A separate bypass message must follow Capture parameter restoration.
+ from pyquadcortex.protocol import targets
+ cells=set(mask)
+ for ri,row in enumerate(target.chains):
+  for ci,model in enumerate(row.models):
+   if model.hash in (14000,14001):cells.add((row.row if row.HasField('row') else ri,model.column if model.HasField('column') else ci))
+ selected=engine.snapshot['scene'];linked=[]
+ for row,col in cells:
+  native=next(r for i,r in enumerate(target.bypass) if (r.row if r.HasField('row') else i)==row)
+  column=next(c for i,c in enumerate(native.colBypass) if (c.column if c.HasField('column') else i)==col)
+  if not column.sceneBypass:raise RuntimeError('The imported block has no bypass settings.')
+  if column.sceneMode:linked.append((row,col,column))
+  else:engine.q.set_bypass(targets.Block(row,col),column.sceneBypass[0].bypass)
+ if linked:
+  for scene in range(8):
+   engine.q.switch_scene(scene)
+   for row,col,column in linked:engine.q.set_bypass(targets.Block(row,col),column.sceneBypass[scene].bypass)
+  engine.q.switch_scene(selected)
+
 def dependency_note(engine,preset):
  """Read-only asset inventory; enumerate all scene references, never audio."""
  captures,irs=preset_sounds(preset);warnings=[]
@@ -142,18 +268,18 @@ def dependency_note(engine,preset):
  if irs and any(not item['name'] for item in irs):
   try:ir_names={e.key:e.name for e in engine.q.list_irs(timeout=6) if e.key and e.name}
   except Exception:warnings.append('QCPad could not read some IR names. Use the sound IDs below to check them on the source pedal.')
- lines=['Sounds needed for this QCPad preset',f'Preset: {preset.name or engine.snapshot.get("name", "Preset")}',f'Quad Cortex software: {engine.firmware}','','WHAT THIS EXPORT SAVES','The .qcpreset file saves your blocks, scenes, footswitch/expression assignments and control settings. Capture and IR sound files are not included. Keep this sound list with the preset file.','','USING THIS PRESET ON ANOTHER QUAD CORTEX','1. Add the sounds listed below to the other pedal first. Built-in sounds may already be there. Use the same Quad Cortex software version as the source pedal.','2. Captures: download the same Captures from Cortex Cloud onto the other pedal. For your own Captures, upload them from the source pedal\'s Directory first. For someone else\'s Captures, use their shared items or download links.','3. IRs: get the original WAV files. Connect QCPad to the other pedal, open IR library and import each WAV. Or connect the other pedal by USB to Cortex Control on a computer and drag the WAV files into its IRs Library.','4. In QCPad, choose Import preset file, select the .qcpreset and an empty slot on the other pedal.','5. If a block cannot find its sound, select that block, choose the matching Capture or IR from the other pedal and save the preset.','','SOUNDS TO CHECK']
- for title,items,names in [('Captures used',captures,capture_names),('IRs used',irs,ir_names)]:
-  lines.append(title+':')
-  if not items:lines.append('  None found in this preset.')
-  seen=set()
+ lines=['Sounds needed for this preset',f'Preset: {preset.name or engine.snapshot.get("name", "Preset")}','','This preset file saves your blocks, scenes and settings. Capture and IR sound files are not included.','','On another Quad Cortex, add the sounds below before importing, or choose replacement sounds in the blocks. Download Captures from Cortex Cloud and import the original IR WAV files.','']
+ for title,items,names in [('Captures',captures,capture_names),('IRs',irs,ir_names)]:
+  lines.append(title+':');seen=set()
   for item in items:
-   identity=(item['key'],item['location'],item.get('slot'))
-   if identity in seen:continue
-   seen.add(identity);name=item.get('name') or names.get(item['key']) or 'Name could not be read'
-   lines.extend([f'  {name}',f'    Sound ID: {item["key"]}',f'    {item["location"]}'+(f", IR slot {item['slot']}" if 'slot' in item else f", Capture V{item['version']}")])
+   soundkey=item['key'];embedded=''
+   if title=='Captures' and re.fullmatch(r'[0-9a-fA-F]{64}.*',soundkey):soundkey,embedded=soundkey[:64],soundkey[64:]
+   if soundkey in seen:continue
+   seen.add(soundkey);name=names.get(soundkey) or item.get('name') or embedded or 'Name unavailable'
+   lines.append('  '+name)
+  if not items:lines.append('  None')
   lines.append('')
- lines+=warnings+['','QCPad can export IR audio only when it kept the original WAV you imported. It cannot copy Capture audio or other IR audio out of the pedal. If you do not have a needed sound, ask the person who supplied the preset for the sound or a download link.','This list checks Capture and IR Loader blocks. It does not contain the sounds themselves.','Official instructions: https://neuraldsp.com/manual/quad-cortex']
+ if '  Name unavailable' in lines:lines.append('Some sound names could not be read. Check the original pedal before sharing this preset.')
  return '\n'.join(lines)+'\n'
 
 def export(engine):
@@ -226,13 +352,29 @@ def command(engine,b):
  check=sound_check(engine,s['preset'])
  if check['missingSounds'] or check['uncheckedSounds']:
   if b.get('allowMissingSounds') is not True or b.get('soundCheck')!=check['soundCheck'] or s['summary'].get('soundCheck')!=check['soundCheck']:
-   raise FeatureRejected('Some Captures or IRs are missing or could not be checked. Review the sound list again, then cancel or choose Import anyway. Nothing was imported.')
+   raise FeatureRejected('The sound list needs checking again. Cancel and reopen the preset, then choose Continue if you want to import without those sounds. Nothing was imported.')
  p=bp.BinaryPreset();p.CopyFrom(s['preset']);p.name=name
- expected=fingerprint(types.SimpleNamespace(preset=p,model_signature=engine.model_signature));old=record(before)
+ mask=unresolved_fields(p,check);expected=loading_signature(engine,p,mask);old=record(before)
  message=pa.FileMessage(action=pa.MessageAction.CREATE,type=0);message.folder.key=key;message.folder.is_factory=False;message.folder.files.add(index=position,name=name,instrument=s['summary']['instrument']);message.preset_payload.CopyFrom(p)
  engine.file_stage=None  # A possibly-sent write cannot be retried with this token.
  engine.q._t.send(message)
- wait(engine,lambda:engine.snapshot.get('folder','').rstrip('/')==key.rstrip('/') and engine.snapshot.get('position')==position and fingerprint(engine)==expected,'The pedal did not confirm the imported preset completely.')
+ wait(engine,lambda:engine.snapshot.get('folder','').rstrip('/')==key.rstrip('/') and engine.snapshot.get('position')==position and loading_signature(engine,engine.preset,mask)==expected,'The pedal did not confirm the imported preset completely.')
+ if mask or any(m.hash in (14000,14001) or m.hash in range(29001,29009) for row in p.chains for m in row.models):
+  # The CREATE materializes this new slot. Recall it once before restoring Capture
+  # controls/bypass, which native first-save behavior can otherwise discard.
+  engine.q.recall_preset(key,position)
+  wait(engine,lambda:engine.snapshot.get('folder','').rstrip('/')==key.rstrip('/') and engine.snapshot.get('position')==position and loading_signature(engine,engine.preset,mask)==expected,'The new preset could not be re-opened safely.')
+  desired=resolved_import(p,engine.preset,mask)
+  restore_import_irs(engine,desired)
+  final=fingerprint(types.SimpleNamespace(preset=desired,model_signature=engine.model_signature))
+  from pedalbridge.qc_engine.edit_history import apply
+  controls=bp.BinaryPreset();controls.CopyFrom(desired);controls.ClearField('bypass');controls.bypass.extend(engine.preset.bypass)
+  controls_expected=fingerprint(types.SimpleNamespace(preset=controls,model_signature=engine.model_signature))
+  if fingerprint(engine)!=controls_expected:apply(engine,controls)
+  restore_import_bypass(engine,desired,mask)
+  wait(engine,lambda:fingerprint(engine)==final,'The imported preset settings could not be restored completely.')
+  if not engine.q.save_current_preset(key,position,name,confirm=True):raise RuntimeError('The imported preset could not be saved completely. Nothing was retried.')
+  wait(engine,lambda:engine.snapshot.get('folder','').rstrip('/')==key.rstrip('/') and engine.snapshot.get('position')==position and fingerprint(engine)==final,'The imported preset did not retain its settings.')
  listed=entries(engine,key);created=next((e for e in listed if e.index==position),None)
  if created is None or created.instrument!=s['summary']['instrument']:raise RuntimeError('Imported instrument tag was not confirmed. Nothing was retried.')
  after=record(listed);stored=after.pop(position,None)
