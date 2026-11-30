@@ -1,3 +1,11 @@
+## Generic Raspberry Pi setup card
+
+For distribution, use stock Raspberry Pi OS with SSH enabled and the user-run
+installer included. No personal Wi-Fi, login/key or automatic install is added.
+[Card setup and first-use instructions](docs/PI_STOCK_CARD.md).
+The generic image file has passed content checks; physical boot/setup is pending.
+The earlier personalized owner test card must not be distributed.
+
 ## Windows beta build
 
 A separate Windows x64 beta installer has passed native build/install checks and awaits physical testing. It uses

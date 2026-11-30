@@ -68,3 +68,22 @@ File checks are not a physical boot test. Boot, SSH, first-user setup, Wi-Fi joi
 Bluetooth and pedal USB must be checked on the Pi before calling the image ready
 for public release. The original Pi Zero is unsupported; Zero 2 W needs separate
 hardware qualification.
+
+## Candidate file checks — November 30, 2026
+
+Source `b0efd93`. Official raw base SHA256
+`b8a393dc1c3701450b5fffbfe74368a98fb6eab7415ce456cc0cead886ea8780`.
+Generic candidate: 3,078,619,136 bytes; SHA256
+`445c07990d6fed0a0b014fdf004473f55939df1686f05fe9d7d613aef87df348`.
+All four added files read back exactly. The entire root/tail region, partition
+prefix and original cmdline/config/user-data/network-config match stock. The
+stock provisioning files contain comments only, with no account or network set.
+
+Card kit ZIP SHA256:
+`b5987a01f32c5112cc43e8b3f49f693371cb200840034327410119015baf66ff`.
+Inner installer ZIP SHA256:
+`914aeb63c14784a4c68a3d9c66904e3c1963826593b2fa66fba57ac91a70ee67`.
+297 tests passed overall except one Windows-native test skipped on Mac.
+No physical SD card was connected for this correction. The earlier personal
+card is unchanged and must not be handed to another user. The generic image is
+not yet physically boot-qualified and is not published as a ready-to-use image.
