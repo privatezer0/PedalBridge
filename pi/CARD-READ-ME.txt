@@ -1,0 +1,30 @@
+PEDALBRIDGE — FIRST SETUP
+
+This card starts with official Raspberry Pi OS Lite (64-bit).
+SSH is enabled. PedalBridge is NOT installed or started automatically.
+There is no saved home Wi-Fi, shared login/password or personal SSH key.
+
+1. Start the Pi using a screen and keyboard and create your own Pi login using
+   the normal Raspberry Pi OS first-start prompts. Alternatively, set your own
+   login in Raspberry Pi Imager before booting; leave Wi-Fi blank if you want
+   the PedalBridge installer to set it up. Use Ethernet for initial SSH access.
+   SSH needs both your own login and a reachable network connection.
+
+2. At the Pi's terminal, run:
+
+   sudo bash /boot/firmware/SETUP-PEDALBRIDGE.sh
+
+3. Enter the name you want to see for this PedalBridge, your Wi-Fi country,
+   and the Wi-Fi network and password you want it to use.
+   Password typing is hidden. Setup downloads the software it needs.
+
+4. When setup says Ready, connect your pedal by USB. Open QCPad or StadiumPad
+   on the tablet, go to Preferences > PedalBridge, and choose your bridge.
+
+PedalBridge starts automatically AFTER you have completed the installer.
+Before setup, Wi-Fi and the troubleshooting web page are not provided by this
+card. With no saved Wi-Fi and no Ethernet, SSH cannot be reached wirelessly.
+
+Pi 5 testing is separate from testing other models. Use an official supply.
+The original Pi Zero cannot run this 64-bit package. Zero 2 W needs its own
+hardware tests. This card image is a candidate until physical boot is checked.
