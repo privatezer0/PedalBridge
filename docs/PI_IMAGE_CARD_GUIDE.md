@@ -3,9 +3,8 @@
 This guide is for the custom PedalBridge Pi image. The separate software ZIP is
 for people who already have Raspberry Pi OS installed.
 
-The image is currently a test candidate for Raspberry Pi 5. Card writing and Pi
-startup are separate checks. Do not describe the image as ready for distribution
-until the physical Pi and tablet setup checks pass.
+PedalBridge 1.0 is for Raspberry Pi 5. The owner has confirmed a fresh card boots,
+and all three test tablets discover it, connect and load live controls.
 
 ## Before you begin
 
@@ -28,7 +27,7 @@ On the OS screen, scroll to **Use custom**. Select the downloaded PedalBridge
 `.img.gz` file and click **Open**, then **Next**. Imager opens this compressed
 file itself; you do not need to unzip it first.
 
-For the current test, the file is `PedalBridge-Pi-0.5.4-candidate.img.gz`.
+The file is `PedalBridge-Pi-1.0.0.img.gz`.
 Use the image file, not the separate installer ZIP.
 
 ## 3. Choose the card

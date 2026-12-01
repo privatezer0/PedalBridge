@@ -1,3 +1,20 @@
+# PedalBridge 1.0 — November 30, 2026
+
+The owner accepted Mac and Pi as version 1.0. The signed Mac package and Pi image,
+illustrated card guide, Raspberry Pi Imager and software-only Pi ZIP are delivered
+in the owner's requested Beta Installers folder. Both QCPad development iPad IPAs
+and the signed Android beta APK are included unchanged. Checksums accompany them.
+
+Mac: 1.0.0 (28), Developer ID signed, notarized, stapled; Apple silicon/macOS 14+.
+Pi: 1.0.0, version-only change to the tested 0.5.4 master, no owner settings.
+306 helper tests passed (one skipped); offline Pi filesystem and factory-state
+checks passed. The owner confirmed discovery/live controls on all three tablets
+after an independent flash; the next repeat is pending. No new physical install,
+write or setup-wizard qualification is inferred from packaging.
+[Full release notes](RELEASE_1_0.md).
+
+---
+
 # Signed Mac installer — November 30, 2026
 
 [PedalBridge 0.5.3](https://github.com/privatezer0/PedalBridge/releases/tag/v0.5.3)

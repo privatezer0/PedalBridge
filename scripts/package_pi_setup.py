@@ -3,7 +3,7 @@ import argparse,hashlib,json,pathlib,stat,subprocess,sys,tarfile,zipfile
 root=pathlib.Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser();p.add_argument('--output-dir',type=pathlib.Path,required=True);a=p.parse_args();a.output_dir.mkdir(parents=True,exist_ok=True)
 subprocess.run([sys.executable,str(root/'scripts/package_installers.py'),'--source-only','--output-dir',str(a.output_dir)],check=True)
-source=a.output_dir/'PedalBridge-Pi-0.5.3-installer.tar.gz';dest=a.output_dir/'PedalBridge-Pi-Setup.zip'
+source=a.output_dir/'PedalBridge-Pi-1.0.0-installer.tar.gz';dest=a.output_dir/'PedalBridge-Pi-Setup.zip'
 # Software distribution deliberately excludes card/image provisioning tools.
 excluded={'pi/card-setup.sh','pi/CARD-READ-ME.txt','pi/build-image.sh','pi/install-root.sh','pi/firstboot.sh','pi/pedalbridge-firstboot.service','pi/boot_report.py','pi/image_settings.py','scripts/build_stock_pi_card.py','scripts/package_pi_card_files.py','docs/PI_STOCK_CARD.md'}
 files={}

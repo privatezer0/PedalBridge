@@ -1,7 +1,7 @@
 """Package only public tracked source and a validated Mac app; never runtime state."""
 from pathlib import Path
 import argparse,gzip,hashlib,io,json,subprocess,tarfile,zipfile
-p=argparse.ArgumentParser();p.add_argument('--version',default='0.5.3');p.add_argument('--source-only',action='store_true');p.add_argument('--app',type=Path);p.add_argument('--output-dir',type=Path);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--version',default='1.0.0');p.add_argument('--source-only',action='store_true');p.add_argument('--app',type=Path);p.add_argument('--output-dir',type=Path);a=p.parse_args()
 root=Path(__file__).resolve().parents[1];out=a.output_dir or root/'build/Installers';out.mkdir(parents=True,exist_ok=True)
 files=subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0')
 forbidden={'work','build','dist','.git','.venv','private','__pycache__'}

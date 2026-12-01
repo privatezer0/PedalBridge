@@ -1,3 +1,15 @@
+# PedalBridge Pi 1.0 — owner accepted
+
+The owner accepted the Pi appliance as 1.0 on November 30. One independent fresh
+flash connected and loaded live controls on all three test tablets; a final
+repeat is pending. Version 1.0 changes only the runtime version and checksum
+manifest from the tested 0.5.4 master. See [release record](RELEASE_1_0.md).
+
+The earlier implementation and qualification notes follow chronologically;
+read the latest dated acceptance together with the individual test limits.
+
+---
+
 # Bluetooth-first Pi appliance — work in progress
 
 Owner requested plug-in setup again on November 30: write an image, boot the Pi,

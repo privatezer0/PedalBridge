@@ -1,10 +1,31 @@
-## Raspberry Pi — software ZIP only
+# PedalBridge 1.0
 
-Prepare your own official Raspberry Pi OS Lite (64-bit), login, network and SSH.
-Download **PedalBridge-Pi-Setup.zip**, extract it, open the PedalBridge folder and
-run `sudo bash install.sh`. The guide names and configures the helper and installs
-its software. No SD-card image or card kit is distributed.
-[Simple installation instructions](docs/PI_SETUP.md).
+Free, open source tablet control for Quad Cortex and Helix Stadium through a Mac
+or Raspberry Pi. Choose the nearby bridge in QCPad or StadiumPad; no account or
+manual pairing code is needed. Plug the pedal into the bridge by USB. Stadium
+can also use its supported Wi-Fi route; Matrix Mixer requires USB.
+
+## Install
+
+- **Mac:** open the signed, notarized `PedalBridge-Mac-1.0.0-build28-arm64.pkg`,
+  then launch PedalBridge from Applications. Requires Apple silicon and macOS 14+.
+  [Mac setup](docs/MAC_INSTALLER.md).
+- **Raspberry Pi 5:** write `PedalBridge-Pi-1.0.0.img.gz` using Raspberry Pi Imager,
+  leave verification enabled, insert the card and power on. Find it from your
+  tablet and set its name and optional Wi-Fi in PedalBridge settings.
+  [Illustrated card instructions](docs/PI_IMAGE_CARD_GUIDE.md).
+- **Existing 64-bit Raspberry Pi OS:** extract `PedalBridge-Pi-Setup.zip`, open
+  the PedalBridge folder and run `sudo bash install.sh`.
+  [Software-only setup](docs/PI_SETUP.md).
+
+The owner accepted Mac and Pi as version 1.0. The image uses the tested 0.5.4
+appliance with only version metadata updated; no transport, pedal or startup
+behavior changed. One independent fresh flash connected and loaded live controls
+on iPad Pro, A16 iPad and Android. A repeat owner flash test is pending.
+No home Wi-Fi, account, shared SSH password or private key is included.
+SSH is enabled on Ethernet; create your own login from tablet setup if desired.
+Pi Zero 2 hardware qualification remains separate.
+[Release record](docs/RELEASE_1_0.md).
 
 ## Windows beta build
 
