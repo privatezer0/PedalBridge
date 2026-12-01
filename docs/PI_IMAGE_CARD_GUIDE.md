@@ -71,7 +71,9 @@ monitor, keyboard or existing Wi-Fi connection is intended to be required.
 
 ## First connection from your tablet
 
-The following is the intended setup flow and still needs physical Pi testing:
+The owner confirmed discovery and live connection on all three test tablets
+after independently flashing the image. The naming, Wi-Fi and SSH setup flows
+still need their own first-time setup checks:
 
 1. Open the current QCPad or StadiumPad app and choose PedalBridge.
 2. Find nearby bridges and select your new Pi.
@@ -95,6 +97,8 @@ and completed without being skipped. Imager then displayed **Write complete!**
 and **The storage device was ejected automatically. You can now remove it
 safely.** No custom raw-disk writer or repair step was used.
 
-The card is ready for its first Pi boot test. This successful write does not
-yet qualify physical Bluetooth discovery, tablet setup, Ethernet SSH or pedal
-USB operation on the new image.
+After subsequent client recovery fixes, the owner independently flashed the
+same image again and confirmed all three tablets found the Pi, connected and
+loaded the live grid and controls. This confirms the fresh-flash discovery and
+connection workflow on those devices. It does not qualify every edit command,
+first-time name/Wi-Fi/SSH setup, or Pi Zero 2 compatibility.

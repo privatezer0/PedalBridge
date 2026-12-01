@@ -50,3 +50,17 @@ This does not qualify physical Pi Bluetooth, Ethernet, USB, card flashing or
 Pi Zero 2 compatibility. A spare-card Pi 5 boot and actual tablet Bluetooth setup
 are still required before distribution. Installed owner applications and the
 working Pi card remain unchanged.
+
+## Owner fresh-flash connection acceptance — November 30
+
+After QCPad60 and StadiumPad69 client recovery fixes, the owner independently
+flashed the same0.5.4 candidate again. Owner explicitly confirmed all three test
+tablets (Pro, A16 and Android) discovered the Pi, connected, and loaded live grids
+and controls. The agent did not write or modify this card or change the helper
+configuration during that walkthrough. Record this as owner-observed physical
+fresh-flash discovery/connection acceptance, separate from the earlier VM tests.
+
+This supersedes earlier discovery/connection-pending notes for those devices.
+It does not establish per-app/transport write coverage, every edit operation,
+name/Wi-Fi/SSH setup acceptance or Pi Zero2 compatibility. The immutable image
+and existing software releases were not rebuilt or republished for this result.
