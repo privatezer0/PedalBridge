@@ -18,6 +18,7 @@ For Raspberry Pi, use official Raspberry Pi OS Lite (64-bit), copy the guided
 installer ZIP to the Pi and run `sudo bash install.sh`. It asks for a device name
 and home Wi-Fi. [Simple Pi setup instructions](docs/PI_SETUP.md).
 The custom SD-image prototype is not a public release.
+[Custom-image card-writing guide](docs/PI_IMAGE_CARD_GUIDE.md) (test candidate).
 
 The [Mac installer](https://github.com/privatezer0/PedalBridge/releases/tag/v0.5.3)
 is Developer ID signed, Apple-notarized and stapled, for Apple silicon Macs running
