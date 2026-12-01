@@ -11,7 +11,7 @@ with tarfile.open(source) as tar:
  for member in tar.getmembers():
   assert member.isfile() and member.name.startswith('PedalBridge/') and '..' not in pathlib.Path(member.name).parts
   name=member.name.removeprefix('PedalBridge/')
-  if name=='SOURCE-SHA256.json' or name in excluded or name.startswith('pi/distribution/'):continue
+  if name=='SOURCE-SHA256.json' or name in excluded or name.startswith(('pi/distribution/','pi/appliance/')):continue
   files[name]=(tar.extractfile(member).read(),member.mode)
 manifest={name:hashlib.sha256(data).hexdigest() for name,(data,mode) in files.items()}
 files['SOURCE-SHA256.json']=((json.dumps(manifest,indent=2)+'\n').encode(),0o644)

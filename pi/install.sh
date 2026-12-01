@@ -41,6 +41,8 @@ PY
 fi
 chown root:pedalbridge /etc/pedalbridge /etc/pedalbridge/config.json
 chmod 750 /etc/pedalbridge;chmod 640 /etc/pedalbridge/config.json
+install -m 644 "$SOURCE/pi/appliance_account.py" /usr/local/sbin/appliance_account.py
+install -m 644 "$SOURCE/pi/live_config.py" /usr/local/sbin/live_config.py
 for program in tablet_settings admin network_switch network_watch; do install -m 755 "$SOURCE/pi/$program.py" "/usr/local/sbin/pedalbridge-${program//_/-}"; done
 printf 'pedalbridge ALL=(root) NOPASSWD: /usr/local/sbin/pedalbridge-tablet-settings\n' > /etc/sudoers.d/pedalbridge-tablet-settings
 printf '%s ALL=(root) NOPASSWD: /usr/local/sbin/pedalbridge-admin\n' "$ADMIN" > /etc/sudoers.d/pedalbridge-dashboard

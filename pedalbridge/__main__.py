@@ -2,6 +2,7 @@ import argparse, asyncio, json, os, platform, signal, socket, secrets, sys, time
 from pathlib import Path
 from .security import Identity,private_write
 from .process_lock import lock_process
+from .helper_name import get_name
 from .midi import USBMIDI
 from .server import Bridge,Target
 from .discovery import discover, advertised_addresses
@@ -37,7 +38,7 @@ async def run(args):
     if args.bluetooth:
         try:
             from .bluetooth import BluetoothServer
-            bluetooth=BluetoothServer(identity,port,socket.gethostname().split('.')[0]);await bluetooth.start()
+            bluetooth=BluetoothServer(identity,port,get_name(identity));await bluetooth.start()
         except Exception as error:
             bluetooth_error=type(error).__name__
             if bluetooth:await bluetooth.stop()
@@ -53,7 +54,7 @@ async def run(args):
         from zeroconf import Zeroconf,ServiceInfo,IPVersion
         z=Zeroconf()
         alias='pedalbridge-'+identity.pin[:12]+'.local.'
-        friendly=socket.gethostname().split('.')[0][:24]
+        friendly=get_name(identity)[:24]
         name='PedalBridge '+friendly+' '+identity.pin[:6]+'._pedalbridge._tcp.local.'
         properties={'version':'1',**({'pair':'1','pin':identity.pin} if args.local_pairing else {}),**({'dashboard':str(args.dashboard_port)} if args.dashboard_port else {})}
         info=ServiceInfo('_pedalbridge._tcp.local.',name,port=port,properties=properties,server=alias,addresses=advertised_addresses())
@@ -68,7 +69,7 @@ async def run(args):
             if args.bluetooth and bluetooth is None and time.monotonic()-bluetooth_checked>=5:
                 bluetooth_checked=time.monotonic()
                 try:
-                    bluetooth=BluetoothServer(identity,port,socket.gethostname().split('.')[0]);await bluetooth.start();bluetooth_error=None
+                    bluetooth=BluetoothServer(identity,port,get_name(identity));await bluetooth.start();bluetooth_error=None
                 except Exception as error:
                     bluetooth_error=type(error).__name__
                     if bluetooth:await bluetooth.stop()

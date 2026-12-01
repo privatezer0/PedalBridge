@@ -3,6 +3,7 @@ import asyncio, hmac, ipaddress, json, re, secrets, socket, time, platform
 from . import __version__
 from . import stadium
 from .official_editor import running_editor
+from .helper_name import get_name,set_name
 from .discovery import resolve_target,discover,verified_usb_peers,route_interface,usb_interfaces,usb_identity
 
 MAX_LINE=8192
@@ -214,9 +215,16 @@ class Bridge:
             if channel=='status':await self.reply(writer,dict(ok=True,**self.target.status()));return
             if channel=='settings':
                 action=request.get('action','status')
-                if action not in ('status','scan','connect','restart','dashboard'):raise ValueError('Unsupported appliance setting')
+                if action not in ('status','scan','connect','restart','dashboard','rename','sshSetup'):raise ValueError('Unsupported appliance setting')
                 is_pi=platform.system()=='Linux'
-                result={'ok':True,'kind':'pi' if is_pi else ('windows' if platform.system()=='Windows' else 'mac'),'name':socket.gethostname().split('.')[0],'stadium':self.target.status(),'quadCortex':self.quad.status() if self.quad else {'connected':False,'upstream':'USB'}}
+                result={'ok':True,'kind':'pi' if is_pi else ('windows' if platform.system()=='Windows' else 'mac'),'name':get_name(self.identity),'stadium':self.target.status(),'quadCortex':self.quad.status() if self.quad else {'connected':False,'upstream':'USB'}}
+                result['setupRequired']=bool(is_pi and __import__('pathlib').Path('/etc/pedalbridge-appliance-image').exists() and not (self.identity.directory/'helper-name.json').exists())
+                if action=='rename':
+                    if not is_pi:raise ValueError('Naming from the tablet is available on Raspberry Pi helpers.')
+                    result['name']=set_name(self.identity,request.get('name'))
+                    await self.reply(writer,dict(result,restarting=True))
+                    if hasattr(self,'restart'):asyncio.create_task(self.restart())
+                    return
                 if action=='restart':
                     if not hasattr(self,'restart'):raise ValueError('Restart is unavailable on this helper')
                     await self.reply(writer,dict(result,restarting=True))
@@ -224,7 +232,9 @@ class Bridge:
                 if is_pi:
                     payload={'action':action}
                     if action=='connect':payload.update(ssid=request.get('ssid'),password=request.get('password',''))
+                    if action=='connect' and 'country' in request:payload['country']=request['country']
                     if action=='dashboard':payload['enabled']=request.get('enabled')
+                    if action=='sshSetup':payload.update(username=request.get('username'),sshPassword=request.get('sshPassword'))
                     encoded=json.dumps(payload).encode()
                     if len(encoded)>4096:raise ValueError('Appliance request too large')
                     result['network']=await self.appliance_operation(encoded)
