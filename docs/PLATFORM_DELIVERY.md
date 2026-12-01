@@ -9,7 +9,7 @@ Mac: 1.0.0 (28), Developer ID signed, notarized, stapled; Apple silicon/macOS 14
 Pi: 1.0.0, version-only change to the tested 0.5.4 master, no owner settings.
 306 helper tests passed (one skipped); offline Pi filesystem and factory-state
 checks passed. The owner confirmed discovery/live controls on all three tablets
-after an independent flash; the next repeat is pending. No new physical install,
+after an independent flash; the final repeat found the Pi on all three again. No new physical install,
 write or setup-wizard qualification is inferred from packaging.
 [Full release notes](RELEASE_1_0.md).
 

@@ -21,7 +21,7 @@ can also use its supported Wi-Fi route; Matrix Mixer requires USB.
 The owner accepted Mac and Pi as version 1.0. The image uses the tested 0.5.4
 appliance with only version metadata updated; no transport, pedal or startup
 behavior changed. One independent fresh flash connected and loaded live controls
-on iPad Pro, A16 iPad and Android. A repeat owner flash test is pending.
+on iPad Pro, A16 iPad and Android. The repeat owner flash also found the Pi on all three tablets.
 No home Wi-Fi, account, shared SSH password or private key is included.
 SSH is enabled on Ethernet; create your own login from tablet setup if desired.
 Pi Zero 2 hardware qualification remains separate.

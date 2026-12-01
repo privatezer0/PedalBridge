@@ -1,8 +1,8 @@
 # PedalBridge Pi 1.0 — owner accepted
 
 The owner accepted the Pi appliance as 1.0 on November 30. One independent fresh
-flash connected and loaded live controls on all three test tablets; a final
-repeat is pending. Version 1.0 changes only the runtime version and checksum
+flash connected and loaded live controls on all three test tablets; the final
+repeat also found the Pi on all three tablets. Version 1.0 changes only the runtime version and checksum
 manifest from the tested 0.5.4 master. See [release record](RELEASE_1_0.md).
 
 The earlier implementation and qualification notes follow chronologically;

@@ -10,8 +10,9 @@ Existing identities, helper selections and tablet protocol remain compatible.
 
 The owner independently flashed the 0.5.4 master and confirmed iPad Pro, A16 iPad
 and Android discovered the new Pi, connected and loaded live pedal controls.
-A further owner reflash is in progress. That result remains pending; do not
-substitute discovery alone for a working control session.
+The final repeated owner flash also found the Pi on all three tablets.
+Live controls were explicitly confirmed on the preceding cycle; the repeat
+report confirms discovery.
 
 Packages: signed/notarized/stapled Apple silicon Mac installer, Pi 5 image,
 and a guided software installer for existing 64-bit Raspberry Pi OS.
