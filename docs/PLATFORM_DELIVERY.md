@@ -1,3 +1,21 @@
+# Public PedalBridge 1.0 downloads — November 30, 2026
+
+The owner authorized direct installer downloads from the Bedroom Player Studios
+website. Public release: https://github.com/privatezer0/PedalBridge/releases/tag/v1.0.0 .
+Published assets are the accepted notarized Mac1.0.0(28) package, Pi1.0.0 image,
+guided Pi software ZIP, illustrated card PDF and checksums. GitHub's uploaded
+SHA256 digests match the owner Beta Installers copies. Unauthenticated file HEAD
+checks passed and verified byte lengths. No development iPad IPAs, accounts,
+private keys or runtime settings were uploaded. This publishes existing accepted
+packages; it does not claim new device testing or change running helpers.
+
+On-site installation guides and direct attachment downloads:
+https://bedroom-player-studios.earnedmorningglory6.chatgpt.site/#download .
+Windows is coming soon. Existing standalone Pi setup documentation's older
+ZIP-only language is superseded by the two supported installation choices.
+
+---
+
 # PedalBridge 1.0 — November 30, 2026
 
 The owner accepted Mac and Pi as version 1.0. The signed Mac package and Pi image,
