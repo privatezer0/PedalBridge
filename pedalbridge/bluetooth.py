@@ -27,7 +27,13 @@ def listen(psm=0x81):
 
 
 def metadata(psm,pin,name):
-    return json.dumps(dict(protocol=2,psm=psm,pin=pin,name=name[:40]),separators=(',',':')).encode()
+    return json.dumps(dict(protocol=2,psm=psm,pin=pin,name=name[:40]),separators=(',',':'),ensure_ascii=False).encode()
+
+def advertising_name(name,pin):
+    # Keep the existing fingerprint suffix used by Android reconnection. The
+    # complete display name remains in INFO; this fits the legacy scan response.
+    label=name.encode('utf-8')[:18].decode('utf-8','ignore').strip() or 'Pi'
+    return label+' '+pin[:4]
 
 
 HEADER=struct.Struct('>BII')
@@ -158,10 +164,11 @@ class BluetoothServer:
             @dbus_property(access=PropertyAccess.READ)
             def ServiceUUIDs(self)->'as':return [SERVICE]
             @dbus_property(access=PropertyAccess.READ)
-            def LocalName(self)->'s':return 'Pi '+self_pin[:4]
+            def LocalName(self)->'s':return advertising_name(self_name,self_pin)
             @method()
             def Release(self):pass
         self_pin=self.identity.pin
+        self_name=self.name
         self.sock=listen(self.psm)
         try:
             self.bus=await MessageBus(bus_type=BusType.SYSTEM).connect()

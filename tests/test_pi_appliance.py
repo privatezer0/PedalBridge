@@ -17,6 +17,12 @@ class ApplianceSetupTests(unittest.TestCase):
  def test_invalid_names_are_rejected_before_persistence(self):
   for value in ('','x'*41,'name\nline','nul\0',None):
    with self.assertRaises(ValueError):validate_name(value)
+ def test_advertised_name_keeps_android_reconnect_suffix(self):
+  from pedalbridge.bluetooth import advertising_name,metadata
+  self.assertLessEqual(len(metadata(129,'a'*64,'🎸'*40)),512)
+  for name in ['Studio rig','A'*40,'🎸'*40]:
+   result=advertising_name(name,'abcd'+'0'*60)
+   self.assertTrue(result.endswith(' abcd'));self.assertLessEqual(len(result.encode()),23)
  def test_ssh_setup_never_replaces_existing_owner_account(self):
   with tempfile.TemporaryDirectory() as d:
    r=self.blank(d);(r/'etc/passwd').write_text((r/'etc/passwd').read_text()+'existing:x:1001:1001::/home/existing:/bin/bash\n')
@@ -41,6 +47,7 @@ class ApplianceSetupTests(unittest.TestCase):
   self.assertNotIn('pedalbridge-image-firstboot.service',text)
   self.assertNotIn('prepare_country.py',text)
   self.assertIn('systemctl mask userconfig.service',text)
+  self.assertIn('touch /etc/cloud/cloud-init.disabled',text)
   self.assertIn('avahi-daemon bluetooth ssh pedalbridge.service',text)
   self.assertIn('ssh-keygen -A',text)
   self.assertNotIn('chpasswd',text)

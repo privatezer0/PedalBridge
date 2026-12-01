@@ -49,10 +49,10 @@ cp "$SOURCE/pi/cockpit/"* /usr/share/cockpit/pedalbridge/
 printf 'SUBSYSTEM=="hidraw", ATTRS{idVendor}=="152a", ATTRS{idProduct}=="880a", GROUP="pedalbridge", MODE="0660"\n' > /etc/udev/rules.d/70-pedalbridge-qc.rules
 install -d /etc/wireplumber/wireplumber.conf.d
 install -m 644 "$SOURCE/pi/80-pedalbridge-no-ble-midi.conf" /etc/wireplumber/wireplumber.conf.d/
-# Imager/cloud-init owns login, SSH keys, hostname and home Wi-Fi. Keep it intact.
-# Root stays within the offline-verified image, without first-boot resizing.
-install -d /etc/cloud/cloud.cfg.d
-printf 'growpart:\n  mode: off\nresize_rootfs: false\n' > /etc/cloud/cloud.cfg.d/99-pedalbridge-fixed-root.cfg
+# Appliance onboarding is over Bluetooth, not cloud-init or Imager.
+# Use the supported disable marker so remote/user/country provisioning cannot
+# hold startup while offline. SSH key creation is independent in its own service.
+touch /etc/cloud/cloud-init.disabled
 for unit in pedalbridge-network-boot.service pedalbridge-network-watch.service; do
  install -d "/etc/systemd/system/$unit.d"
  printf '[Unit]\nConditionPathExists=/etc/NetworkManager/system-connections/pedalbridge-ap.nmconnection\n' > "/etc/systemd/system/$unit.d/20-appliance-setup.conf"
@@ -60,6 +60,8 @@ done
 systemctl disable cockpit.socket
 # The stock interactive account wizard must not block a headless appliance.
 # There is no enabled shared login. Owners create their SSH login from the tablet.
+install -d /etc/systemd/system/bluetooth.service.d
+printf '[Service]\nExecStartPre=/usr/sbin/rfkill unblock bluetooth\n' > /etc/systemd/system/bluetooth.service.d/20-appliance-radio.conf
 systemctl mask userconfig.service
 systemctl enable NetworkManager avahi-daemon bluetooth ssh pedalbridge.service pedalbridge-network-boot.service pedalbridge-network-watch.timer
 rm -f /etc/ssh/ssh_host_* /var/lib/systemd/random-seed
