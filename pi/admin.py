@@ -54,7 +54,7 @@ def main(action):
    try:state=json.loads(STATE.read_text())
    except ValueError:pass
   result=subprocess.run(['systemctl','is-active','pedalbridge.service'],capture_output=True,text=True)
-  print(json.dumps(dict(service=result.stdout.strip(),bridge=state,apName=json.loads(AP.read_text())['ssid'])))
+  print(json.dumps(dict(service=result.stdout.strip(),bridge=state,apName=json.loads(AP.read_text()).get('ssid','') if AP.is_file() else '')))
  elif action=='discover':print(call(['/opt/pedalbridge/venv/bin/python','-m','pedalbridge','--discover']))
  elif action=='logs':print(call(['journalctl','-u','pedalbridge.service','-n','60','--no-pager','-o','cat']))
  elif action=='hotspot':

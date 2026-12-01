@@ -26,6 +26,9 @@ def configure(username,password,root=pathlib.Path('/'),run=subprocess.run):
     except Exception:
         # A failed password leaves the new account locked; never reset an old account.
         raise RuntimeError('The SSH login was not completed. Check the Pi locally before trying again.') from None
+    # Remove only the stock unconfigured-user notice after successful setup.
+    banner=root/'etc/ssh/sshd_config.d/rename_user.conf'
+    if banner.is_file() and banner.read_text().strip()=='Banner /usr/share/userconf-pi/sshd_banner':banner.unlink()
     path=root/'var/lib/pedalbridge/ssh-owner.json';path.parent.mkdir(parents=True,exist_ok=True)
     from live_config import atomic
     atomic(path,json.dumps({'username':username})+'\n',0o600)

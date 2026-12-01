@@ -55,3 +55,13 @@ class ScopedUSBRoutes(unittest.TestCase):
    self.assertEqual(route_interface('fe80::1%usb0'),'usb0')
    self.assertEqual(command.call_args.args[0],['ip','-j','-6','route','get','fe80::1','oif','usb0'])
 if __name__=='__main__':unittest.main()
+
+class BlankApplianceStatusTests(unittest.TestCase):
+ def test_status_without_hotspot_profile(self):
+  import tempfile,io,json
+  from contextlib import redirect_stdout
+  from types import SimpleNamespace
+  with tempfile.TemporaryDirectory() as d,patch.object(admin.os,'geteuid',return_value=0),patch.object(admin,'AP',Path(d)/'absent'),patch.object(admin,'STATE',Path(d)/'state'),patch.object(admin.subprocess,'run',return_value=SimpleNamespace(stdout='active\n')):
+   output=io.StringIO()
+   with redirect_stdout(output):admin.main('status')
+   self.assertEqual(json.loads(output.getvalue())['apName'],'')

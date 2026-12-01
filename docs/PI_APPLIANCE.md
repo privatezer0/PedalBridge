@@ -36,3 +36,17 @@ Bluetooth/Wi-Fi/USB radio paths or prove successful physical card flashing. Do
 not publish an image as ready until actual Pi first boot, tablet setup, SSH,
 reboot and pedestal connection checks pass. Preserve the owner's working card
 and full iOS builds; use a separate spare for qualification.
+
+## November 30 qualification
+
+The unconfigured candidate booted in an isolated ARM64 VM without an owner,
+saved Wi-Fi, cloud seed or internet access. The common helper and SSH started;
+the real typed settings service created a synthetic owner's SSH login, saved a
+bridge name and reconnected with the same certificate. SSH login, service status
+and reboot persistence passed. The VM-only copy contains generic virtual-machine
+kernel modules and test credentials; neither belongs in the unbooted master.
+
+This does not qualify physical Pi Bluetooth, Ethernet, USB, card flashing or
+Pi Zero 2 compatibility. A spare-card Pi 5 boot and actual tablet Bluetooth setup
+are still required before distribution. Installed owner applications and the
+working Pi card remain unchanged.

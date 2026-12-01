@@ -33,7 +33,9 @@ class ApplianceSetupTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    r=self.blank(d);calls=[]
    def run(args,**kw):calls.append((args,kw));return SimpleNamespace(returncode=0)
+   banner=r/'etc/ssh/sshd_config.d/rename_user.conf';banner.parent.mkdir(parents=True);banner.write_text('Banner /usr/share/userconf-pi/sshd_banner\n')
    result=appliance_account.configure('owner','example-test-password',r,run)
+   self.assertFalse(banner.exists())
    self.assertTrue(result['sshConfigured']);self.assertNotIn('example-test-password',json.dumps(result))
    self.assertEqual(calls[1][0],['chpasswd']);self.assertEqual(calls[1][1]['input'],'owner:example-test-password\n')
    self.assertNotIn('example-test-password',str([c[0] for c in calls]))
