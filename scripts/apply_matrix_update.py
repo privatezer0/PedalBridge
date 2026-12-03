@@ -12,7 +12,8 @@ def apply(package,source=Path('/opt/pedalbridge/source'),backups=Path('/var/back
     for name,hashes in manifest.items():
         target=source/name;payload=(package/name).read_bytes();current=target.read_bytes()
         ast.parse(payload)
-        if digest(payload)!=hashes['after'] or digest(current) not in (hashes['before'],hashes['after']):
+        baselines=hashes['before'] if isinstance(hashes['before'],list) else [hashes['before']]
+        if digest(payload)!=hashes['after'] or digest(current) not in baselines+[hashes['after']]:
             raise RuntimeError('Source differs from the supported baseline; no files changed')
         updates[name]=(target,payload)
     backup=backups/time.strftime('%Y%m%dT%H%M%SZ',time.gmtime());backup.mkdir(parents=True,mode=0o700)

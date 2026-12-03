@@ -17,6 +17,12 @@ is asynchronous, not a prerequisite for the next send. Stream/adapter tests and
 an actual Swift-client/TLS-helper synthetic burst/close/reopen check passed;
 physical iPad/Pi audible timing is not established by these tests.
 
+Installed on the owner Pi with pairing/configuration hashes unchanged. The
+three-file updater supports the exact 0.5.4 and 1.0.0 baselines; the owner card
+was still 0.5.4. Its temporary maintenance login was removed afterward.
+StadiumPad 1.2.3 (71) was installed on the Pro over USB. Both update installers
+were SHA-256 verified in the two normal Latest Version mirrors.
+
 # PedalBridge 1.0
 
 Free, open source tablet control for Quad Cortex and Helix Stadium through a Mac
