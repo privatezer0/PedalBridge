@@ -15,6 +15,9 @@ PROPERTIES={'global.midi.over.usb.c':1,'global.midi.channel':1,'global.midi.bcch
 
 class FakeMIDI:
     def __init__(self):self.online=True;self.sent=[]
+    async def open_matrix(self,device):self.opened=device
+    async def send_matrix(self,device,packets):return await self.send(device,packets)
+    async def close_matrix(self):self.opened=None
     async def inspect(self):return {'online':self.online,'device':DEVICE}
     async def send(self,device,packets):self.sent.append((device,packets));return {'sent':True}
 class Target:
@@ -55,6 +58,36 @@ class NetworkTests(unittest.IsolatedAsyncioTestCase):
         reader,writer=await asyncio.open_connection('127.0.0.1',self.port,ssl=self.tls);self.connections.append((reader,writer))
         body=dict(protocol=1,token=self.identity.token,channel=channel,session=session,device=DEVICE,generation=self.target.generation);body.update(extra)
         writer.write(json.dumps(body).encode()+b'\n');await writer.drain();reply=json.loads(await reader.readline());return reader,writer,reply
+    async def test_matrix_stream_validates_once_and_closes_with_window(self):
+        await self.request('matrix-session')
+        settings=AsyncMock(return_value=PROPERTIES)
+        with patch('pedalbridge.server.stadium.midi_settings',new=settings):
+            r,w,reply=await self.request('matrix-control');self.assertTrue(reply['ok'])
+            for value in (20,40,80):
+                w.write(json.dumps(dict(kind='strip',output=3,source=5,field='vol_',value=value,channel=5)).encode()+b'\n')
+            await w.drain()
+            for _ in range(100):
+                if len(self.target.midi.sent)==3:break
+                await asyncio.sleep(.005)
+            self.assertEqual([p[1][0][2] for p in self.target.midi.sent],[20,40,80])
+            self.assertEqual(settings.await_count,1)
+            w.close();await w.wait_closed();await asyncio.sleep(.03)
+            self.assertIsNone(self.target.midi.opened)
+            self.assertEqual(self.bridge.lease,'session-123456789')
+            r,w,reply=await self.request('matrix-control');self.assertTrue(reply['ok'])
+            self.target.generation='changed'
+            w.write(json.dumps(dict(kind='clearSolos',output=3,channel=5)).encode()+b'\n');await w.drain()
+            await asyncio.wait_for(r.read(),2)
+            self.assertEqual(len(self.target.midi.sent),3)
+    async def test_matrix_stream_requires_lease_and_rejects_bad_packets(self):
+        _,_,reply=await self.request('matrix-control');self.assertFalse(reply['ok'])
+        await self.request('matrix-session')
+        with patch('pedalbridge.server.stadium.midi_settings',new=AsyncMock(return_value=PROPERTIES)):
+            r,w,reply=await self.request('matrix-control');self.assertTrue(reply['ok'])
+            _,_,reply=await self.request('matrix-control');self.assertFalse(reply['ok'])
+            w.write(b'{"kind":"strip","output":3,"source":5,"field":"vol_","value":200,"channel":5}\n');await w.drain()
+            await asyncio.wait_for(r.read(),2)
+            self.assertEqual(self.target.midi.sent,[])
     async def test_requires_authentication(self):
         r,w,reply=await self.request('status',token='wrong');self.assertFalse(reply['ok']);self.assertIsNone(self.bridge.lease)
     async def test_status_does_not_take_lease(self):

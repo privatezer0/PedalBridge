@@ -4,7 +4,33 @@ from pathlib import Path
 
 
 class USBMIDI:
-    def __init__(self,helper=None):self.helper=helper;self.process=None;self.lock=asyncio.Lock()
+    def __init__(self,helper=None):self.helper=helper;self.process=None;self.lock=asyncio.Lock();self.matrix_port=None
+    async def open_matrix(self,device):
+        match=await self.inspect()
+        if not match.get('online') or match.get('device')!=device:raise RuntimeError('Matching Stadium USB MIDI disconnected')
+        if platform.system()=='Linux':
+            def open_port():
+                import rtmidi
+                midi=rtmidi.MidiOut()
+                try:midi.open_port(match['port'])
+                except BaseException:midi.delete();raise
+                return midi
+            self.matrix_port=await asyncio.to_thread(open_port)
+    async def send_matrix(self,device,packets):
+        if platform.system()!='Linux':return await self.send(device,packets)
+        midi=self.matrix_port
+        if midi is None:raise RuntimeError('Matrix MIDI port closed')
+        def send():
+            for packet in packets:midi.send_message(packet)
+            return {'sent':True}
+        return await asyncio.to_thread(send)
+    async def close_matrix(self):
+        midi=self.matrix_port;self.matrix_port=None
+        if midi is not None:
+            def close():
+                try:midi.close_port()
+                finally:midi.delete()
+            await asyncio.to_thread(close)
     async def inspect(self):
         if platform.system()=='Darwin':return await self._mac({'action':'inspect'})
         if platform.system()=='Windows':
@@ -34,6 +60,7 @@ class USBMIDI:
                 if proc.returncode is None:proc.kill()
                 await proc.wait();self.process=None;raise
     async def close(self):
+        await self.close_matrix()
         proc=self.process;self.process=None
         if proc and proc.returncode is None:
             proc.stdin.close()

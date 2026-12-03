@@ -1,3 +1,22 @@
+## Matrix performance update — 1.0.1 (December 2, 2026)
+
+StadiumPad's mixer now uses a persistent typed `matrix-control` stream for the
+lifetime of its window. Device/lease/generation and MIDI routes are established
+at opening. The Pi opens its ALSA MIDI output once and sends subsequent fader,
+pan, mute, solo and panel commands directly. There are no native settings reads,
+USB enumeration, port opens, or per-message acknowledgement round trips on this
+Linux send path. Closing the window closes the stream and MIDI port; the Hybrid
+editor lease remains separate. A lost lease/target, malformed command or failed
+send stops the stream. Nothing is replayed. Existing clients retain their legacy
+`matrix` request behavior and QCPad is unchanged.
+
+This follows the owner's explicit December 2 direction: validate communication
+once, send MIDI immediately while the mixer is open, and close it on dismissal.
+Changing MIDI assignments while open requires reopening the mixer. Live feedback
+is asynchronous, not a prerequisite for the next send. Stream/adapter tests and
+an actual Swift-client/TLS-helper synthetic burst/close/reopen check passed;
+physical iPad/Pi audible timing is not established by these tests.
+
 # PedalBridge 1.0
 
 Free, open source tablet control for Quad Cortex and Helix Stadium through a Mac

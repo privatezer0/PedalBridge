@@ -1,3 +1,13 @@
+## Owner Matrix performance override — 2026-12-02
+
+For the visible Matrix mixer, validate the USB device, editor lease and MIDI
+routing once on stream opening. Keep the MIDI connection open while the mixer
+is visible and close it on dismissal. Do not add state/settings reads or wait
+for pedal readback around each fader/pan/toggle message. Subscription feedback
+runs separately. Preserve typed bounds, disconnect/target invalidation and no
+replay. This owner direction supersedes earlier per-message Matrix readback and
+fresh enumeration requirements; preset/tone/save safeguards remain applicable.
+
 # PedalBridge
 
 Read README.md and docs/ARCHITECTURE.md. This is the owner's explicitly requested tablet-to-helper-to-pedal architecture. Stadium and Quad Cortex adapters now coexist. Keep builds and private settings on external Alian. Do not alter studio audio routing, default devices, input gain, pedal firmware, presets or unsaved edits.

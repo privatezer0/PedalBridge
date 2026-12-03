@@ -139,7 +139,8 @@ class Bridge:
         if self.monitor:
             try:await self.monitor
             except asyncio.CancelledError:pass
-        if getattr(self.target,'midi',None) and hasattr(self.target.midi,'close'):await self.target.midi.close()
+        if getattr(self.target,'midi',None) and hasattr(self.target.midi,'close'):
+            async with self.midi_lock:await self.target.midi.close()
     async def invalidate(self,owner=None,reason='closed'):
         async with self.lock:
             if owner is not None and owner not in self.writers:return
@@ -252,9 +253,11 @@ class Bridge:
                     state=json.loads(output)
                 await self.reply(writer,{'ok':True,'enabled':state['enabled']});return
 
-            if channel not in ('updates','commands','matrix','matrix-session') or not isinstance(lease,str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}',lease):raise ValueError('Invalid bridge channel')
+            if channel not in ('updates','commands','matrix','matrix-session','matrix-control') or not isinstance(lease,str) or not re.fullmatch(r'[A-Za-z0-9-]{16,64}',lease):raise ValueError('Invalid bridge channel')
             generation=self.target.generation
             if not self.target.host or request.get('device')!=self.target.device or request.get('generation')!=generation:raise ValueError('Stadium connection changed; reconnect before editing')
+            if channel=='matrix-control':
+                await self.matrix_control_session(request,reader,writer,lease,generation);return
             if channel=='matrix':
                 async with self.midi_lock:
                     editor=bool(self.channels.get('commands') and self.channels.get('updates'))
@@ -316,6 +319,44 @@ class Bridge:
             try:await writer.wait_closed()
             except Exception:pass
             self.count-=1
+
+    async def matrix_control_session(self,request,reader,writer,lease,generation):
+        # The mixer owns this stream only while visible. Validate routing once;
+        # each subsequent bounded typed command goes straight to the open MIDI port.
+        owned=False
+        def current():
+            editor=bool(self.channels.get('commands') and self.channels.get('updates'))
+            return self.lease==lease and generation==self.target.generation and self.target.matrix and bool(editor or self.channels.get('matrix-session'))
+        try:
+            async with self.midi_lock:
+                if not current() or getattr(self,'matrix_control',None) is not None:raise ValueError('Matrix control is unavailable or already open')
+                self.matrix_control=writer;self.writers.add(writer);owned=True
+                properties=await stadium.midi_settings(self.target.host,self.target.port)
+                # Validate all three output routes before accepting any controls.
+                for output,key in enumerate(('qtr','xlr','phones'),1):
+                    matrix_packets(dict(kind='clearSolos',output=output,channel=properties.get('global.midi.matrix.ch.'+key)),properties)
+                await self.target.midi.open_matrix(self.target.usb_device)
+                if not current():raise ValueError('Stadium connection changed')
+                await self.reply(writer,{'ok':True,'stream':1})
+            while current() and not writer.is_closing():
+                try:data=await asyncio.wait_for(reader.readline(),5)
+                except asyncio.TimeoutError:
+                    writer.write(b'\0');await writer.drain();continue
+                if not data:return
+                if len(data)>MAX_LINE or not data.endswith(b'\n'):raise ValueError('Invalid Matrix command')
+                command=json.loads(data)
+                if not isinstance(command,dict):raise ValueError('Invalid Matrix command')
+                packets=matrix_packets(command,properties)
+                async with self.midi_lock:
+                    if not current() or reader.at_eof():raise ValueError('Stadium connection changed')
+                    result=await self.target.midi.send_matrix(self.target.usb_device,packets)
+                    if not result.get('sent'):raise ValueError('Matrix send failed; nothing was retried')
+                self.last_activity=time.monotonic()
+        finally:
+            if owned:
+                async with self.midi_lock:
+                    try:await self.target.midi.close_matrix()
+                    finally:self.matrix_control=None;self.writers.discard(writer)
 
     async def qc_session(self,request,reader,writer):
         if not self.quad:raise ValueError('Quad Cortex support is unavailable')
